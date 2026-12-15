@@ -11,16 +11,16 @@ import jakarta.validation.constraints.Size
 
 @Entity
 @Table(name = "players")
-open class Player(nickname: String) {
+class Player(nickname: String) {
     @field:Id
     @field:GeneratedValue(strategy = GenerationType.IDENTITY)
-    open var id: Long? = null
+    var id: Long? = null
         protected set
 
     @field:NotBlank
     @field:Size(max = 50)
     @field:Column(nullable = false, unique = true, length = 50)
-    open var nickname: String = nickname
+    var nickname: String = nickname
         protected set
 
     init {

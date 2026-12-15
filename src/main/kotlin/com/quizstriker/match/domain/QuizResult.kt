@@ -24,37 +24,37 @@ import java.time.LocalDateTime
         ),
     ],
 )
-open class QuizResult(matchQuiz: MatchQuiz, matchParticipant: MatchParticipant, startedAt: LocalDateTime) {
+class QuizResult(matchQuiz: MatchQuiz, matchParticipant: MatchParticipant, startedAt: LocalDateTime) {
     @field:Id
     @field:GeneratedValue(strategy = GenerationType.IDENTITY)
-    open var id: Long? = null
+    var id: Long? = null
         protected set
 
     @field:ManyToOne(fetch = FetchType.LAZY, optional = false)
     @field:JoinColumn(name = "match_quiz_id", nullable = false)
-    open var matchQuiz: MatchQuiz = matchQuiz
+    var matchQuiz: MatchQuiz = matchQuiz
         protected set
 
     @field:ManyToOne(fetch = FetchType.LAZY, optional = false)
     @field:JoinColumn(name = "match_participant_id", nullable = false)
-    open var matchParticipant: MatchParticipant = matchParticipant
+    var matchParticipant: MatchParticipant = matchParticipant
         protected set
 
     @field:Column(nullable = false)
-    open var wrongCount: Int = 0
+    var wrongCount: Int = 0
         protected set
 
     @field:Enumerated(EnumType.STRING)
     @field:Column(nullable = false)
-    open var resultType: QuizResultType = QuizResultType.SOLVING
+    var resultType: QuizResultType = QuizResultType.SOLVING
         protected set
 
     @field:Column(nullable = false)
-    open var earnedScore: Int = 0
+    var earnedScore: Int = 0
         protected set
 
     @field:Column(nullable = false)
-    open var startedAt: LocalDateTime = startedAt
+    var startedAt: LocalDateTime = startedAt
         protected set
 
     init {

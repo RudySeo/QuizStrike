@@ -21,32 +21,32 @@ import java.time.LocalDateTime
         UniqueConstraint(name = "uk_match_participant_player", columnNames = ["match_id", "player_id"]),
     ],
 )
-open class MatchParticipant(match: Match, player: Player) {
+class MatchParticipant(match: Match, player: Player) {
     @field:Id
     @field:GeneratedValue(strategy = GenerationType.IDENTITY)
-    open var id: Long? = null
+    var id: Long? = null
         protected set
 
     @field:ManyToOne(fetch = FetchType.LAZY, optional = false)
     @field:JoinColumn(name = "match_id", nullable = false)
-    open var match: Match = match
+    var match: Match = match
         protected set
 
     @field:ManyToOne(fetch = FetchType.LAZY, optional = false)
     @field:JoinColumn(name = "player_id", nullable = false)
-    open var player: Player = player
+    var player: Player = player
         protected set
 
     @field:Column(nullable = false)
-    open var score: Int = 0
+    var score: Int = 0
         protected set
 
     @field:CreationTimestamp
     @field:Column(nullable = false, updatable = false)
-    open lateinit var createdAt: LocalDateTime
+    lateinit var createdAt: LocalDateTime
         protected set
 
-    open fun addScore(points: Int) {
+    fun addScore(points: Int) {
         require(points >= 0) { "Score increment must not be negative." }
         score = Math.addExact(score, points)
     }

@@ -15,7 +15,7 @@ QuizStrike는 여러 플레이어가 동시에 문제를 풀고
 - ORM: Spring Data JPA
 - Database: MySQL
 - Build Tool: Gradle Kotlin DSL
-- Test: JUnit 5
+- Test: JUnit 6
 
 기술 스택의 버전은 프로젝트의 실제 설정 파일을 기준으로 한다.
 개발자의 승인 없이 기술 스택 및 버전을 변경하지 않는다.

@@ -13,30 +13,30 @@ import jakarta.validation.constraints.Size
 
 @Entity
 @Table(name = "quizzes")
-open class Quiz(
+class Quiz(
     question: String,
     answer: String,
     difficulty: QuizDifficulty,
 ) {
     @field:Id
     @field:GeneratedValue(strategy = GenerationType.IDENTITY)
-    open var id: Long? = null
+    var id: Long? = null
         protected set
 
     @field:NotBlank
     @field:Column(nullable = false, columnDefinition = "TEXT")
-    open var question: String = question
+    var question: String = question
         protected set
 
     @field:NotBlank
     @field:Size(max = 255)
     @field:Column(nullable = false, length = 255)
-    open var answer: String = answer
+    var answer: String = answer
         protected set
 
     @field:Enumerated(EnumType.STRING)
     @field:Column(nullable = false, length = 20)
-    open var difficulty: QuizDifficulty = difficulty
+    var difficulty: QuizDifficulty = difficulty
         protected set
 
     init {

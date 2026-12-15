@@ -24,45 +24,45 @@ import java.time.LocalDateTime
     ],
     indexes = [Index(name = "ix_match_quiz_board_position", columnList = "match_id, board_position, id")],
 )
-open class MatchQuiz(match: Match, quiz: Quiz, boardPosition: Int) {
+class MatchQuiz(match: Match, quiz: Quiz, boardPosition: Int) {
     @field:Id
     @field:GeneratedValue(strategy = GenerationType.IDENTITY)
-    open var id: Long? = null
+    var id: Long? = null
         protected set
 
     @field:ManyToOne(fetch = FetchType.LAZY, optional = false)
     @field:JoinColumn(name = "match_id", nullable = false)
-    open var match: Match = match
+    var match: Match = match
         protected set
 
     @field:ManyToOne(fetch = FetchType.LAZY, optional = false)
     @field:JoinColumn(name = "quiz_id", nullable = false)
-    open var quiz: Quiz = quiz
+    var quiz: Quiz = quiz
         protected set
 
     @field:Column(name = "board_position", nullable = false)
-    open var boardPosition: Int = boardPosition
+    var boardPosition: Int = boardPosition
         protected set
 
     @field:Enumerated(EnumType.STRING)
     @field:Column(nullable = false)
-    open var status: MatchQuizStatus = MatchQuizStatus.OPEN
+    var status: MatchQuizStatus = MatchQuizStatus.OPEN
         protected set
 
-    open var solvedAt: LocalDateTime? = null
+    var solvedAt: LocalDateTime? = null
         protected set
 
     init {
         require(boardPosition in 1..match.quizCount.count) { "Board position is outside the match board." }
     }
 
-    open fun markSolved(solvedAt: LocalDateTime) {
+    fun markSolved(solvedAt: LocalDateTime) {
         check(status == MatchQuizStatus.OPEN) { "Only an open match quiz can be solved." }
         this.solvedAt = solvedAt
         status = MatchQuizStatus.SOLVED
     }
 
-    open fun markUnsolved() {
+    fun markUnsolved() {
         check(status == MatchQuizStatus.OPEN) { "Only an open match quiz can become unsolved." }
         status = MatchQuizStatus.UNSOLVED
     }
