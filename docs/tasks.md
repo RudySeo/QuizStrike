@@ -40,62 +40,62 @@ Codex를 활용하여 기능을 단계적으로 구현하고 검증한다.
 
 ### STUDY-01. AGENTS.md 학습
 
-- [ ] AGENTS.md의 역할 이해
-- [ ] 프로젝트 개발 규칙 이해
-- [ ] 구현 전 계획을 작성하는 이유 이해
-- [ ] 개발자 승인 절차 이해
-- [ ] 코드 리뷰 및 테스트 규칙 이해
-- [ ] Codex의 작업 범위 관리 방법 이해
+- [x] AGENTS.md의 역할 이해
+- [x] 프로젝트 개발 규칙 이해
+- [x] 구현 전 계획을 작성하는 이유 이해
+- [x] 개발자 승인 절차 이해
+- [x] 코드 리뷰 및 테스트 규칙 이해
+- [x] Codex의 작업 범위 관리 방법 이해
 
 ### STUDY-02. requirements.md 학습
 
-- [ ] 전체 비즈니스 요구사항 이해
-- [ ] 사용자 행동 및 게임 진행 흐름 이해
-- [ ] Business Rule(BR)의 역할 이해
-- [ ] Acceptance Criteria(AC)의 역할 이해
-- [ ] 미확정 정책(Q)의 의미 이해
-- [ ] 요구사항을 기반으로 예외 상황 도출
-- [ ] 요구사항을 기반으로 테스트 시나리오 작성
+- [x] 전체 비즈니스 요구사항 이해
+- [x] 사용자 행동 및 게임 진행 흐름 이해
+- [x] Business Rule(BR)의 역할 이해
+- [x] Acceptance Criteria(AC)의 역할 이해
+- [x] 미확정 정책(Q)의 의미 이해
+- [x] 요구사항을 기반으로 예외 상황 도출
+- [x] 요구사항을 기반으로 테스트 시나리오 작성
 
 ### STUDY-03. erd.md 학습
 
-- [ ] 6개 Entity의 역할 설명
-- [ ] 7개 FK 관계의 의미 설명
-- [ ] 6개 Enum의 역할과 상태값 설명
-- [ ] 테이블별 저장 데이터의 의미 이해
-- [ ] 테이블 간 관계를 선택한 이유 설명
-- [ ] 데이터 정합성 및 무결성 이해
-- [ ] 주요 기능의 SQL 실행 과정 예상
-- [ ] 동시성 문제가 발생하는 데이터와 원인 분석
+- [x] 6개 Entity의 역할 설명
+- [x] 7개 FK 관계의 의미 설명
+- [x] 6개 Enum의 역할과 상태값 설명
+- [x] 테이블별 저장 데이터의 의미 이해
+- [x] 테이블 간 관계를 선택한 이유 설명
+- [x] 데이터 정합성 및 무결성 이해
+- [x] 주요 기능의 SQL 실행 과정 예상
+- [x] 동시성 문제가 발생하는 데이터와 원인 분석
 
 ### STUDY-04. architecture.md 학습
 
-- [ ] Monolithic Architecture 이해
-- [ ] MSA와 Monolithic의 장단점 비교
-- [ ] Layered Architecture 이해
-- [ ] 도메인 중심 패키지 구조 이해
-- [ ] Domain Model 중심 설계 이해
-- [ ] Controller의 책임 이해
-- [ ] Service의 책임 이해
-- [ ] Domain의 책임 이해
-- [ ] Repository의 책임 이해
-- [ ] DTO의 역할 이해
-- [ ] 계층 간 의존 관계 이해
-- [ ] 트랜잭션의 위치와 범위 이해
-- [ ] 도메인 간 협력 방식 이해
+- [x] Monolithic Architecture 이해
+- [x] MSA와 Monolithic의 장단점 비교
+- [x] Layered Architecture 이해
+- [x] 도메인 중심 패키지 구조 이해
+- [x] Domain Model 중심 설계 이해
+- [x] Controller의 책임 이해
+- [x] Service의 책임 이해
+- [x] Domain의 책임 이해
+- [x] Repository의 책임 이해
+- [x] DTO의 역할 이해
+- [x] 계층 간 의존 관계 이해
+- [x] 트랜잭션의 위치와 범위 이해
+- [x] 도메인 간 협력 방식 이해
 
 ### STUDY-05. 프로젝트 지식 연결 훈련
 
 다음 기능을 기반으로 요구사항, ERD, 아키텍처,
 SQL, 트랜잭션, 동시성 제어를 연결하여 설명한다.
 
-- [ ] 게임방 생성 기능
-- [ ] 게임방 입장 기능
-- [ ] 게임 시작 기능
-- [ ] 퀴즈 선택 기능
-- [ ] 최초 정답자 선정 기능
-- [ ] 점수 지급 기능
-- [ ] 문제 교체 기능
+- [x] 게임방 생성 기능
+- [x] 게임방 입장 기능
+- [x] 게임 시작 기능
+- [x] 퀴즈 선택 기능
+- [x] 최초 정답자 선정 기능
+- [x] 점수 지급 기능
+- [x] 문제 교체 기능
 
 각 기능을 다음 순서로 분석한다.
 
@@ -111,12 +111,12 @@ SQL, 트랜잭션, 동시성 제어를 연결하여 설명한다.
 
 ### STUDY-06. 문서 및 설계 검증
 
-- [ ] 요구사항과 ERD의 일치 여부 확인
-- [ ] 요구사항과 아키텍처의 일치 여부 확인
-- [ ] 문서 간 명칭의 일관성 확인
-- [ ] 미확정 요구사항 확인
-- [ ] 구현 전에 결정해야 하는 기술적 사항 확인
-- [ ] 개발자가 전체 설계 방향을 이해했는지 확인
+- [x] 요구사항과 ERD의 일치 여부 확인
+- [x] 요구사항과 아키텍처의 일치 여부 확인
+- [x] 문서 간 명칭의 일관성 확인
+- [x] 미확정 요구사항 확인
+- [x] 구현 전에 결정해야 하는 기술적 사항 확인
+- [x] 개발자가 전체 설계 방향을 이해했는지 확인
 
 ### Phase 0 완료 조건
 
@@ -133,27 +133,27 @@ SQL, 트랜잭션, 동시성 제어를 연결하여 설명한다.
 
 ### TASK-01. Spring Boot 프로젝트 구성
 
-- [ ] Kotlin 프로젝트 설정 확인
-- [ ] Spring Boot 설정 확인
-- [ ] Gradle Kotlin DSL 설정 확인
-- [ ] 필요한 의존성 확인
-- [ ] 애플리케이션 실행 확인
+- [x] Kotlin 프로젝트 설정 확인
+- [x] Spring Boot 설정 확인
+- [x] Gradle Kotlin DSL 설정 확인
+- [x] 필요한 의존성 확인
+- [x] 애플리케이션 실행 확인
 
 ### TASK-02. MySQL 환경 구성
 
-- [ ] 개발 데이터베이스 환경 구성
-- [ ] 테스트 데이터베이스 환경 구성
-- [ ] Spring Boot와 MySQL 연결
-- [ ] 데이터베이스 연결 검증
-- [ ] 환경변수 및 민감 정보 관리
+- [x] 개발 데이터베이스 환경 구성
+- [x] 테스트 데이터베이스 환경 구성
+- [x] Spring Boot와 MySQL 연결
+- [x] 데이터베이스 연결 검증
+- [x] 환경변수 및 민감 정보 관리
 
 ### TASK-03. 기본 패키지 및 테스트 환경 구성
 
-- [ ] 도메인 중심 패키지 구조 확인
-- [ ] 공통 설정 구성
-- [ ] JUnit 5 테스트 환경 확인
-- [ ] MySQL 통합 테스트 환경 검토
-- [ ] Gradle 테스트 실행 확인
+- [x] 도메인 중심 패키지 구조 확인
+- [x] 공통 설정 구성
+- [x] JUnit 5 테스트 환경 확인
+- [x] MySQL 통합 테스트 환경 검토
+- [x] Gradle 테스트 실행 확인
 
 ### Phase 1 완료 조건
 
@@ -169,40 +169,40 @@ SQL, 트랜잭션, 동시성 제어를 연결하여 설명한다.
 
 ### TASK-04. 데이터베이스 설계 검토
 
-- [ ] 기존 ERD 확인
-- [ ] MySQL 컬럼 타입 검토
-- [ ] PK 및 FK 검토
-- [ ] UNIQUE 및 NOT NULL 제약 조건 검토
-- [ ] 필요한 인덱스 검토
-- [ ] 데이터베이스 스키마 관리 방법 검토
+- [x] 기존 ERD 확인
+- [x] MySQL 컬럼 타입 검토
+- [x] PK 및 FK 검토
+- [x] UNIQUE 및 NOT NULL 제약 조건 검토
+- [x] 필요한 인덱스 검토
+- [x] 데이터베이스 스키마 관리 방법 검토
 
 ### TASK-05. Player 및 Quiz 구현
 
-- [ ] Player Entity 구현
-- [ ] PlayerRepository 구현
-- [ ] Quiz Entity 구현
-- [ ] QuizDifficulty Enum 구현
-- [ ] QuizRepository 구현
-- [ ] 관련 테스트 작성 및 실행
+- [x] Player Entity 구현
+- [x] PlayerRepository 구현
+- [x] Quiz Entity 구현
+- [x] QuizDifficulty Enum 구현
+- [x] QuizRepository 구현
+- [x] 관련 테스트 작성 및 실행
 
 ### TASK-06. Match 및 MatchParticipant 구현
 
-- [ ] Match Entity 구현
-- [ ] MatchParticipant Entity 구현
-- [ ] MaxPlayers Enum 구현
-- [ ] QuizCount Enum 구현
-- [ ] MatchStatus Enum 구현
-- [ ] Repository 구현
-- [ ] 관련 테스트 작성 및 실행
+- [x] Match Entity 구현
+- [x] MatchParticipant Entity 구현
+- [x] MaxPlayers Enum 구현
+- [x] QuizCount Enum 구현
+- [x] MatchStatus Enum 구현
+- [x] Repository 구현
+- [x] 관련 테스트 작성 및 실행
 
 ### TASK-07. MatchQuiz 및 QuizResult 구현
 
-- [ ] MatchQuiz Entity 구현
-- [ ] QuizResult Entity 구현
-- [ ] MatchQuizStatus Enum 구현
-- [ ] QuizResultType Enum 구현
-- [ ] Repository 구현
-- [ ] 관련 테스트 작성 및 실행
+- [x] MatchQuiz Entity 구현
+- [x] QuizResult Entity 구현
+- [x] MatchQuizStatus Enum 구현
+- [x] QuizResultType Enum 구현
+- [x] Repository 구현
+- [x] 관련 테스트 작성 및 실행
 
 ### TASK-08. 데이터베이스 통합 검증
 
@@ -730,9 +730,10 @@ Scheduler, 지연 메시지 등의 기술을 비교하고
 
 ## 5. Current Task
 
-- 현재 단계: Phase 0. 문서 학습 및 설계 이해
-- 현재 작업: STUDY-01. AGENTS.md 학습
-- 다음 작업: STUDY-02. requirements.md 학습
-- 구현 시작 조건: Phase 0 완료 및 개발자 승인
+- 현재 단계: Phase 2. 데이터베이스 및 도메인 구현
+- 최근 완료: TASK-07. MatchQuiz 및 QuizResult 구현
+- 다음 작업: TASK-08. 데이터베이스 통합 검증
 
-현재 단계에서는 실제 기능을 구현하지 않는다.
+Phase 0은 개발자가 직접 작성하고 검토한 설계를 기준으로 완료 처리했다.
+TASK-01~07 검증에서는 환경변수로 MySQL에 연결해 `/api/health`의 HTTP 200 응답을 확인했다.
+기본 테스트 24개와 분리된 MySQL 9.3 테스트 스키마의 통합 테스트 8개가 통과했다.

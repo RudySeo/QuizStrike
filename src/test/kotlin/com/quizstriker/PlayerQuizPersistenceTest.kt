@@ -12,20 +12,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest
 import org.springframework.dao.DataIntegrityViolationException
 
-@DataJpaTest(
-    properties = [
-        "spring.datasource.url=\${QUIZSTRIKER_TEST_JDBC_URL:jdbc:h2:mem:player_quiz}",
-        "spring.datasource.username=\${QUIZSTRIKER_TEST_DB_USERNAME:sa}",
-        "spring.datasource.password=\${QUIZSTRIKER_TEST_DB_PASSWORD:}",
-        "spring.datasource.driver-class-name=",
-        "spring.jpa.hibernate.ddl-auto=update",
-    ],
-)
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@PersistenceTest
 class PlayerQuizPersistenceTest @Autowired constructor(
     private val players: PlayerRepository,
     private val quizzes: QuizRepository,

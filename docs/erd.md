@@ -67,6 +67,7 @@ erDiagram
         Long id PK
         Long matchId FK
         Long quizId FK
+        int boardPosition
         enum MatchQuizStatus
         datetime solvedAt
     }
@@ -145,3 +146,10 @@ erDiagram
     style QuizDifficulty fill:#F3E8FF,stroke:#9333EA,color:#14532D
     style QuizResultType fill:#F3E8FF,stroke:#9333EA,color:#581C87
 ```
+
+## 보드 위치와 출제 이력
+
+- `MatchQuiz.boardPosition`은 1부터 매치의 문제 수까지의 칸 번호다.
+- 문제를 교체하면 같은 칸 번호로 새 `MatchQuiz`를 추가한다. 각 칸에서 ID가 가장 큰 출제를 보드에 표시하고, 이전 출제와 풀이 결과는 기존 ID에 연결한다.
+- 같은 매치에서 동일한 `Quiz`를 두 번 출제할 수 없으므로 `(matchId, quizId)`는 유니크다.
+- 참가자는 매치별로 한 번만 등록하며, 같은 출제에 대한 참가자의 풀이 결과는 한 건만 저장한다. `(matchId, playerId)`와 `(matchQuizId, matchParticipantId)`는 각각 유니크다.
