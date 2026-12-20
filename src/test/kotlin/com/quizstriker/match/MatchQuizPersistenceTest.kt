@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
 @PersistenceTest
@@ -35,6 +36,7 @@ class MatchQuizPersistenceTest @Autowired constructor(
     private val matchQuizzes: MatchQuizRepository,
     private val results: QuizResultRepository,
     private val entityManager: EntityManager,
+    private val jdbc: JdbcTemplate,
 ) {
     private val startedAt = LocalDateTime.of(2026, 12, 15, 12, 0)
 
@@ -92,6 +94,37 @@ class MatchQuizPersistenceTest @Autowired constructor(
         assertThrows<DataIntegrityViolationException> {
             results.saveAndFlush(QuizResult(matchQuiz, participant, startedAt.plusSeconds(1)))
         }
+    }
+
+    @Test
+    fun `database stores all six enum fields by their names`() {
+        val host = players.save(Player("방장"))
+        val match = matches.save(Match(host, MaxPlayers.TWO_2, QuizCount.NINE_9))
+        match.start(startedAt)
+        val participant = participants.save(MatchParticipant(match, host))
+        val matchQuiz = saveMatchQuiz(match, "Enum 검증 문제", 1)
+        val result = results.save(QuizResult(matchQuiz, participant, startedAt))
+        matchQuiz.markSolved(startedAt.plusSeconds(5))
+        entityManager.flush()
+
+        val storedNames = jdbc.queryForObject(
+            """
+            SELECT q.difficulty, m.max_players, m.quiz_count, m.status AS match_status,
+                   mq.status AS quiz_status, r.result_type
+            FROM quiz_results r
+            JOIN match_quizzes mq ON r.match_quiz_id = mq.id
+            JOIN quizzes q ON mq.quiz_id = q.id
+            JOIN matches m ON mq.match_id = m.id
+            WHERE r.id = ?
+            """.trimIndent(),
+            { row, _ ->
+                listOf("difficulty", "max_players", "quiz_count", "match_status", "quiz_status", "result_type")
+                    .map(row::getString)
+            },
+            requireNotNull(result.id),
+        )
+
+        assertEquals(listOf("EASY", "TWO_2", "NINE_9", "RUNNING", "SOLVED", "SOLVING"), storedNames)
     }
 
     private fun saveMatchQuiz(match: Match, question: String, position: Int): MatchQuiz {
