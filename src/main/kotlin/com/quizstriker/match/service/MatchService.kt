@@ -8,12 +8,14 @@ import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.dto.MatchResponse
 import com.quizstriker.match.exception.ActiveMatchParticipationException
 import com.quizstriker.match.exception.InvalidMatchSettingsException
+import com.quizstriker.match.exception.MatchFullException
+import com.quizstriker.match.exception.MatchNotFoundException
+import com.quizstriker.match.exception.MatchNotWaitingException
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.player.exception.GuestSessionRequiredException
 import com.quizstriker.player.repository.PlayerRepository
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 
 @Service
@@ -36,28 +38,57 @@ class MatchService(
                 )
             }
 
-    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @Transactional
     fun create(playerId: Long, maxPlayers: Int?, quizCount: Int?): MatchResponse {
         val capacity = requireMaxPlayers(maxPlayers)
         val count = requireQuizCount(quizCount)
 
         val host = players.findByIdForUpdate(playerId) ?: throw GuestSessionRequiredException()
-        if (participants.existsByPlayer_IdAndMatch_StatusIn(playerId, listOf(MatchStatus.WAITING, MatchStatus.RUNNING))) {
-            throw ActiveMatchParticipationException()
-        }
+        requireNoActiveParticipation(playerId)
 
         val match = matches.save(Match(host, capacity, count))
         participants.save(MatchParticipant(match, host))
 
-        return MatchResponse(
-            id = requireNotNull(match.id),
-            hostPlayerId = playerId,
-            maxPlayers = match.maxPlayers.count,
-            quizCount = match.quizCount.count,
-            status = match.status,
-            participantCount = 1,
-        )
+        return match.toResponse(1)
     }
+
+    @Transactional
+    fun join(playerId: Long, matchId: Long): MatchResponse {
+        val player = players.findByIdForUpdate(playerId) ?: throw GuestSessionRequiredException()
+        val match = matches.findByIdForUpdate(matchId) ?: throw MatchNotFoundException()
+        if (match.status != MatchStatus.WAITING) {
+            throw MatchNotWaitingException()
+        }
+
+        // Establish the consistent-read snapshot after both locking reads.
+        val participantCount = Math.toIntExact(participants.countByMatch_Id(matchId))
+        if (participants.existsByMatch_IdAndPlayer_Id(matchId, playerId)) {
+            return match.toResponse(participantCount)
+        }
+        requireNoActiveParticipation(playerId)
+        if (participantCount >= match.maxPlayers.count) {
+            throw MatchFullException()
+        }
+
+        participants.save(MatchParticipant(match, player))
+        return match.toResponse(participantCount + 1)
+    }
+
+    private fun requireNoActiveParticipation(playerId: Long) {
+        if (participants.existsByPlayer_IdAndMatch_StatusIn(playerId, listOf(MatchStatus.WAITING, MatchStatus.RUNNING))) {
+            throw ActiveMatchParticipationException()
+        }
+    }
+
+    private fun Match.toResponse(participantCount: Int): MatchResponse =
+        MatchResponse(
+            id = requireNotNull(id),
+            hostPlayerId = requireNotNull(hostPlayer.id),
+            maxPlayers = maxPlayers.count,
+            quizCount = quizCount.count,
+            status = status,
+            participantCount = participantCount,
+        )
 
     private fun requireMaxPlayers(maxPlayers: Int?): MaxPlayers =
         MaxPlayers.entries.firstOrNull { it.count == maxPlayers }

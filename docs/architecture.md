@@ -459,9 +459,12 @@ Domain 검증만으로 동시 요청의
 
 #### 게임방 참가 상태 변경
 
-- 게임방 생성은 READ_COMMITTED 트랜잭션에서 해당 Player의 PK 행에 PESSIMISTIC_WRITE 락을 획득한 뒤 진행한다.
-- 락을 획득한 상태에서 WAITING 또는 RUNNING 매치의 참가 여부를 조회하고, Match와 방장의 MatchParticipant를 함께 저장한다.
-- 같은 플레이어의 생성 요청은 이 행의 락으로 직렬화한다. 게임방 입장 기능에서도 같은 플레이어 행을 먼저 잠가 중복 참여 조건을 함께 보장한다.
+- 게임방 생성과 입장은 @Transactional을 사용하며 MySQL의 기본 격리 수준인 REPEATABLE_READ를 따른다.
+- 게임방 생성은 Player의 PK 행에 PESSIMISTIC_WRITE 락을 획득한 뒤 WAITING 또는 RUNNING 매치의 참가 여부를 조회하고, Match와 방장의 MatchParticipant를 함께 저장한다.
+- 게임방 입장은 Player의 PK 행, Match의 PK 행 순서로 PESSIMISTIC_WRITE 락을 획득한다. 같은 플레이어의 생성 및 입장 요청은 Player 락으로, 같은 게임방의 정원 검증과 참가 등록은 Match 락으로 직렬화한다.
+- 두 기능은 Service 진입점에서 트랜잭션을 시작하고 필요한 락을 모두 획득한 이후 첫 일반 SELECT를 실행한다. REPEATABLE_READ에서 락을 획득하기 전에 일반 조회로 스냅샷을 생성하면 기존 참가자 수를 읽을 수 있다.
+- 입장에서 WAITING 상태와 참가자 수를 검증하고 빈자리가 있으면 MatchParticipant를 저장한다. 이미 참가한 동일 대기방에 대한 입장 재요청은 기존 참가 정보를 반환한다.
+- 게임방 참가 상태를 변경하는 후속 기능도 위 락 순서를 지키고 Match 락을 획득한 상태에서 참가 인원과 게임 상태를 검증한다.
 
 ### 9.3 Domain and Database Consistency
 

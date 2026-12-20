@@ -9,6 +9,7 @@ import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
@@ -33,4 +34,8 @@ class MatchController(private val matches: MatchService, private val guestSessio
             body.maxPlayersValue(),
             body.quizCountValue(),
         )
+
+    @PostMapping("/{matchId}/join")
+    fun join(@PathVariable("matchId") matchId: Long, request: HttpServletRequest): MatchResponse =
+        matches.join(guestSession.requirePlayerId(request.getSession(false)), matchId)
 }
