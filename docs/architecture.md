@@ -451,6 +451,12 @@ Domain 검증만으로 동시 요청의
 - 중복 요청에 의한 상태 변경과 점수 중복 지급을 방지한다.
 - 데드락과 락 대기 가능성을 고려한다.
 
+#### 게임방 참가 상태 변경
+
+- 게임방 생성은 READ_COMMITTED 트랜잭션에서 해당 Player의 PK 행에 PESSIMISTIC_WRITE 락을 획득한 뒤 진행한다.
+- 락을 획득한 상태에서 WAITING 또는 RUNNING 매치의 참가 여부를 조회하고, Match와 방장의 MatchParticipant를 함께 저장한다.
+- 같은 플레이어의 생성 요청은 이 행의 락으로 직렬화한다. 게임방 입장 기능에서도 같은 플레이어 행을 먼저 잠가 중복 참여 조건을 함께 보장한다.
+
 ### 9.3 Domain and Database Consistency
 
 Domain 중심 설계를 사용하더라도

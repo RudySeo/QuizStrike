@@ -1,5 +1,7 @@
 package com.quizstriker.global.exception
 
+import com.quizstriker.match.exception.ActiveMatchParticipationException
+import com.quizstriker.match.exception.InvalidMatchSettingsException
 import com.quizstriker.player.exception.GuestSessionRequiredException
 import com.quizstriker.player.exception.InvalidNicknameException
 import com.quizstriker.player.exception.NicknameAlreadyExistsException
@@ -13,8 +15,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
-    @ExceptionHandler(InvalidNicknameException::class)
-    fun invalidNickname(exception: InvalidNicknameException): ProblemDetail =
+    @ExceptionHandler(InvalidNicknameException::class, InvalidMatchSettingsException::class)
+    fun invalidInput(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, requireNotNull(exception.message))
 
     @ExceptionHandler(MethodArgumentNotValidException::class, HttpMessageNotReadableException::class)
@@ -23,6 +25,10 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(NicknameAlreadyExistsException::class, PlayerIdentityConflictException::class)
     fun playerConflict(exception: RuntimeException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, requireNotNull(exception.message))
+
+    @ExceptionHandler(ActiveMatchParticipationException::class)
+    fun activeMatchConflict(exception: ActiveMatchParticipationException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, requireNotNull(exception.message))
 
     @ExceptionHandler(GuestSessionRequiredException::class)
