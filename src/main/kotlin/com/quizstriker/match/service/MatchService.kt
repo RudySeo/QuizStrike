@@ -11,6 +11,7 @@ import com.quizstriker.match.exception.InvalidMatchSettingsException
 import com.quizstriker.match.exception.MatchFullException
 import com.quizstriker.match.exception.MatchNotFoundException
 import com.quizstriker.match.exception.MatchNotWaitingException
+import com.quizstriker.match.exception.MatchParticipationRequiredException
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.player.exception.GuestSessionRequiredException
@@ -54,8 +55,9 @@ class MatchService(
 
     @Transactional
     fun join(playerId: Long, matchId: Long): MatchResponse {
-        val player = players.findByIdForUpdate(playerId) ?: throw GuestSessionRequiredException()
+        // Lock the match before the player because host transfers also lock the new host through the FK.
         val match = matches.findByIdForUpdate(matchId) ?: throw MatchNotFoundException()
+        val player = players.findByIdForUpdate(playerId) ?: throw GuestSessionRequiredException()
         if (match.status != MatchStatus.WAITING) {
             throw MatchNotWaitingException()
         }
@@ -72,6 +74,32 @@ class MatchService(
 
         participants.save(MatchParticipant(match, player))
         return match.toResponse(participantCount + 1)
+    }
+
+    @Transactional
+    fun leave(playerId: Long, matchId: Long) {
+        val match = matches.findByIdForUpdate(matchId) ?: throw MatchNotFoundException()
+        players.findByIdForUpdate(playerId) ?: throw GuestSessionRequiredException()
+        if (match.status != MatchStatus.WAITING) {
+            throw MatchNotWaitingException("Only a waiting match can be left.")
+        }
+
+        val participant = participants.findByMatch_IdAndPlayer_Id(matchId, playerId)
+            ?: throw MatchParticipationRequiredException()
+        if (match.hostPlayer.id != playerId) {
+            participants.delete(participant)
+            return
+        }
+
+        val successor = participants.findFirstByMatch_IdAndPlayer_IdNotOrderByCreatedAtAscIdAsc(matchId, playerId)
+        participants.delete(participant)
+        if (successor != null) {
+            match.changeHost(successor.player)
+        } else {
+            // Delete the last child before deleting its parent to satisfy the foreign key.
+            participants.flush()
+            matches.delete(match)
+        }
     }
 
     private fun requireNoActiveParticipation(playerId: Long) {

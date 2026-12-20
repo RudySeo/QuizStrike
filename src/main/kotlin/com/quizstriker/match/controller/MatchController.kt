@@ -38,4 +38,10 @@ class MatchController(private val matches: MatchService, private val guestSessio
     @PostMapping("/{matchId}/join")
     fun join(@PathVariable("matchId") matchId: Long, request: HttpServletRequest): MatchResponse =
         matches.join(guestSession.requirePlayerId(request.getSession(false)), matchId)
+
+    @PostMapping("/{matchId}/leave")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun leave(@PathVariable("matchId") matchId: Long, request: HttpServletRequest) {
+        matches.leave(guestSession.requirePlayerId(request.getSession(false)), matchId)
+    }
 }

@@ -5,6 +5,7 @@ import com.quizstriker.match.exception.InvalidMatchSettingsException
 import com.quizstriker.match.exception.MatchFullException
 import com.quizstriker.match.exception.MatchNotFoundException
 import com.quizstriker.match.exception.MatchNotWaitingException
+import com.quizstriker.match.exception.MatchParticipationRequiredException
 import com.quizstriker.player.exception.GuestSessionRequiredException
 import com.quizstriker.player.exception.InvalidNicknameException
 import com.quizstriker.player.exception.NicknameAlreadyExistsException
@@ -30,7 +31,12 @@ class GlobalExceptionHandler {
     fun playerConflict(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, requireNotNull(exception.message))
 
-    @ExceptionHandler(ActiveMatchParticipationException::class, MatchFullException::class, MatchNotWaitingException::class)
+    @ExceptionHandler(
+        ActiveMatchParticipationException::class,
+        MatchFullException::class,
+        MatchNotWaitingException::class,
+        MatchParticipationRequiredException::class,
+    )
     fun matchConflict(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, requireNotNull(exception.message))
 

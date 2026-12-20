@@ -58,6 +58,11 @@ class Match(
     lateinit var createdAt: LocalDateTime
         protected set
 
+    fun changeHost(newHost: Player) {
+        check(status == MatchStatus.WAITING) { "Only a waiting match can change its host." }
+        hostPlayer = newHost
+    }
+
     fun start(startedAt: LocalDateTime) {
         check(status == MatchStatus.WAITING) { "Only a waiting match can be started." }
         this.startedAt = startedAt
