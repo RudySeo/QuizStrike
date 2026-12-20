@@ -1,0 +1,31 @@
+package com.quizstriker.global.exception
+
+import com.quizstriker.player.exception.GuestSessionRequiredException
+import com.quizstriker.player.exception.InvalidNicknameException
+import com.quizstriker.player.exception.NicknameAlreadyExistsException
+import com.quizstriker.player.exception.PlayerIdentityConflictException
+import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
+import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+
+@RestControllerAdvice
+class GlobalExceptionHandler {
+    @ExceptionHandler(InvalidNicknameException::class)
+    fun invalidNickname(exception: InvalidNicknameException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, requireNotNull(exception.message))
+
+    @ExceptionHandler(MethodArgumentNotValidException::class, HttpMessageNotReadableException::class)
+    fun invalidRequest(): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request body.")
+
+    @ExceptionHandler(NicknameAlreadyExistsException::class, PlayerIdentityConflictException::class)
+    fun playerConflict(exception: RuntimeException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, requireNotNull(exception.message))
+
+    @ExceptionHandler(GuestSessionRequiredException::class)
+    fun guestSessionRequired(exception: GuestSessionRequiredException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, requireNotNull(exception.message))
+}
