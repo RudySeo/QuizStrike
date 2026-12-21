@@ -138,6 +138,15 @@ abstract class GameplayApiTestSupport {
         HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port$path")).timeout(Duration.ofSeconds(15)).GET().build(),
     )
 
+    protected fun selectionRequest(matchId: Long, matchQuizId: Long): HttpRequest =
+        postRequest("/api/matches/$matchId/quizzes/$matchQuizId/select")
+
+    protected fun selectQuiz(guest: Guest, matchId: Long, matchQuizId: Long): JsonNode {
+        val response = send(guest.browser, selectionRequest(matchId, matchQuizId))
+        assertEquals(200, response.statusCode(), response.body())
+        return json(response)
+    }
+
     protected fun postRequest(path: String, body: Map<String, Any>? = null): HttpRequest {
         val builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port$path"))
             .timeout(Duration.ofSeconds(15))
@@ -169,6 +178,12 @@ abstract class GameplayApiTestSupport {
 
     protected fun participantId(matchId: Long, playerId: Long): Long =
         requireNotNull(jdbc.queryForObject("SELECT id FROM match_participants WHERE match_id = ? AND player_id = ?", Long::class.java, matchId, playerId))
+
+    protected fun resultCount(matchId: Long): Int =
+        requireNotNull(jdbc.queryForObject(
+            "SELECT COUNT(*) FROM quiz_results r JOIN match_quizzes mq ON mq.id = r.match_quiz_id WHERE mq.match_id = ?",
+            Int::class.java, matchId,
+        ))
 }
 
 @TestConfiguration(proxyBeanMethods = false)

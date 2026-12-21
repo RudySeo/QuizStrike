@@ -66,7 +66,13 @@ class QuizResult(matchQuiz: MatchQuiz, matchParticipant: MatchParticipant, start
         }
     }
 
+    fun expiresAt(): LocalDateTime = startedAt.plusSeconds(DURATION_SECONDS)
+
+    fun isSolvingAt(time: LocalDateTime): Boolean =
+        resultType == QuizResultType.SOLVING && !time.isBefore(startedAt) && time.isBefore(expiresAt())
+
     companion object {
         const val DURATION_SECONDS = 30L
+        const val MAX_ATTEMPTS = 3
     }
 }

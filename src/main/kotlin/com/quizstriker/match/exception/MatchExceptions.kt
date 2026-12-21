@@ -20,6 +20,12 @@ class MatchParticipationRequiredException : RuntimeException("Player does not pa
 
 class MatchParticipantAccessException : RuntimeException("Only match participants can access the game.")
 
+class MatchPlayUnavailableException : RuntimeException("The match is not accepting gameplay requests at this time.")
+
+class MatchQuizNotFoundException : RuntimeException("Match quiz not found.")
+
+class QuizSelectionConflictException(message: String) : RuntimeException(message)
+
 class InsufficientQuizzesException(
     val difficulty: QuizDifficulty,
     val requiredCount: Int,

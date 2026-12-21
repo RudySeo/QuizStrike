@@ -9,7 +9,10 @@ import com.quizstriker.match.exception.MatchNotFoundException
 import com.quizstriker.match.exception.MatchNotFullException
 import com.quizstriker.match.exception.MatchNotWaitingException
 import com.quizstriker.match.exception.MatchParticipantAccessException
+import com.quizstriker.match.exception.MatchPlayUnavailableException
+import com.quizstriker.match.exception.MatchQuizNotFoundException
 import com.quizstriker.match.exception.MatchParticipationRequiredException
+import com.quizstriker.match.exception.QuizSelectionConflictException
 import com.quizstriker.player.exception.GuestSessionRequiredException
 import com.quizstriker.player.exception.InvalidNicknameException
 import com.quizstriker.player.exception.NicknameAlreadyExistsException
@@ -42,6 +45,8 @@ class GlobalExceptionHandler {
         MatchNotWaitingException::class,
         MatchParticipationRequiredException::class,
         InsufficientQuizzesException::class,
+        MatchPlayUnavailableException::class,
+        QuizSelectionConflictException::class,
     )
     fun matchConflict(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, requireNotNull(exception.message))
@@ -50,8 +55,8 @@ class GlobalExceptionHandler {
     fun matchAccessDenied(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, requireNotNull(exception.message))
 
-    @ExceptionHandler(MatchNotFoundException::class)
-    fun matchNotFound(exception: MatchNotFoundException): ProblemDetail =
+    @ExceptionHandler(MatchNotFoundException::class, MatchQuizNotFoundException::class)
+    fun matchNotFound(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, requireNotNull(exception.message))
 
     @ExceptionHandler(GuestSessionRequiredException::class)

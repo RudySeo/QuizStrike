@@ -71,6 +71,11 @@ class Match(
 
     fun submissionDeadline(): LocalDateTime? = startedAt?.plusSeconds(DURATION_SECONDS)
 
+    fun acceptsPlayAt(time: LocalDateTime): Boolean {
+        val start = startedAt ?: return false
+        return status == MatchStatus.RUNNING && !time.isBefore(start) && time.isBefore(start.plusSeconds(DURATION_SECONDS))
+    }
+
     fun finish(endedAt: LocalDateTime) {
         check(status == MatchStatus.RUNNING) { "Only a running match can be finished." }
         val matchStartedAt = checkNotNull(startedAt)

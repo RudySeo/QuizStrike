@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param
 import java.time.LocalDateTime
 
 interface MatchQuizRepository : JpaRepository<MatchQuiz, Long> {
+    fun findByIdAndMatch_Id(id: Long, matchId: Long): MatchQuiz?
     fun findFirstByMatch_IdAndBoardPositionOrderByIdDesc(matchId: Long, boardPosition: Int): MatchQuiz?
 
     @Query(
