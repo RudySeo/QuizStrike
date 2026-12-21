@@ -18,6 +18,8 @@ class MatchHostRequiredException : RuntimeException("Only the host can start the
 
 class MatchParticipationRequiredException : RuntimeException("Player does not participate in this match.")
 
+class MatchParticipantAccessException : RuntimeException("Only match participants can access the game.")
+
 class InsufficientQuizzesException(
     val difficulty: QuizDifficulty,
     val requiredCount: Int,

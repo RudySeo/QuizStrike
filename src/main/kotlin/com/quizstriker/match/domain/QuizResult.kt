@@ -65,4 +65,8 @@ class QuizResult(matchQuiz: MatchQuiz, matchParticipant: MatchParticipant, start
             "Quiz and participant must belong to the same match."
         }
     }
+
+    companion object {
+        const val DURATION_SECONDS = 30L
+    }
 }

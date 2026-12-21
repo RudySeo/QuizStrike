@@ -3,8 +3,10 @@ package com.quizstriker.match.controller
 import com.quizstriker.match.dto.CreateMatchRequest
 import com.quizstriker.match.dto.MatchResponse
 import com.quizstriker.match.dto.MatchStartResponse
+import com.quizstriker.match.dto.MatchStateResponse
 import com.quizstriker.match.service.MatchService
 import com.quizstriker.match.service.MatchStartService
+import com.quizstriker.match.service.MatchStateService
 import com.quizstriker.player.controller.GuestSession
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController
 class MatchController(
     private val matches: MatchService,
     private val starting: MatchStartService,
+    private val states: MatchStateService,
     private val guestSession: GuestSession,
 ) {
     @GetMapping
@@ -54,4 +57,8 @@ class MatchController(
     @PostMapping("/{matchId}/start")
     fun start(@PathVariable("matchId") matchId: Long, request: HttpServletRequest): MatchStartResponse =
         starting.start(guestSession.requirePlayerId(request.getSession(false)), matchId)
+
+    @GetMapping("/{matchId}/state")
+    fun state(@PathVariable("matchId") matchId: Long, request: HttpServletRequest): MatchStateResponse =
+        states.state(guestSession.requirePlayerId(request.getSession(false)), matchId)
 }

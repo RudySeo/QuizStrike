@@ -2,6 +2,7 @@ package com.quizstriker.match
 
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.quiz.domain.Quiz
+import com.quizstriker.quiz.domain.QuizDifficulty
 import com.quizstriker.quiz.repository.QuizRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -122,6 +123,21 @@ abstract class GameplayApiTestSupport {
         quizzes.saveAll(rows)
     }
 
+    protected fun seedQuiz(difficulty: QuizDifficulty, answer: String = "세종대왕"): Long =
+        requireNotNull(quizzes.save(Quiz(prefix + "quiz-" + quizSequence++, answer, difficulty)).id)
+
+    protected fun startGame(capacity: Int = 2, quizCount: QuizCount = QuizCount.NINE_9): Game {
+        seedQuizzes(quizCount)
+        val game = fullMatch(capacity, quizCount.count)
+        assertEquals(200, post(game.host, "/api/matches/${game.id}/start").statusCode())
+        return game
+    }
+
+    protected fun get(guest: Guest, path: String): HttpResponse<String> = send(
+        guest.browser,
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port$path")).timeout(Duration.ofSeconds(15)).GET().build(),
+    )
+
     protected fun postRequest(path: String, body: Map<String, Any>? = null): HttpRequest {
         val builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port$path"))
             .timeout(Duration.ofSeconds(15))
@@ -146,6 +162,13 @@ abstract class GameplayApiTestSupport {
 
     protected fun boardCount(matchId: Long): Int =
         requireNotNull(jdbc.queryForObject("SELECT COUNT(*) FROM match_quizzes WHERE match_id = ?", Int::class.java, matchId))
+
+    protected fun quizIds(matchId: Long): List<Long> =
+        jdbc.queryForList("SELECT id FROM match_quizzes WHERE match_id = ? ORDER BY board_position, id", Long::class.javaObjectType, matchId)
+            .map { requireNotNull(it) }
+
+    protected fun participantId(matchId: Long, playerId: Long): Long =
+        requireNotNull(jdbc.queryForObject("SELECT id FROM match_participants WHERE match_id = ? AND player_id = ?", Long::class.java, matchId, playerId))
 }
 
 @TestConfiguration(proxyBeanMethods = false)

@@ -1,6 +1,17 @@
 package com.quizstriker.match.repository
 
 import com.quizstriker.match.domain.QuizResult
+import com.quizstriker.match.dto.QuizResultSummary
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 
-interface QuizResultRepository : JpaRepository<QuizResult, Long>
+interface QuizResultRepository : JpaRepository<QuizResult, Long> {
+    @Query(
+        """
+        select new com.quizstriker.match.dto.QuizResultSummary(r.matchQuiz.id, r.resultType)
+        from QuizResult r where r.matchParticipant.id = :participantId
+        """,
+    )
+    fun findResultSummaries(@Param("participantId") participantId: Long): List<QuizResultSummary>
+}

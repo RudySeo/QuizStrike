@@ -1,0 +1,68 @@
+package com.quizstriker.match.service
+
+import com.quizstriker.match.domain.Match
+import com.quizstriker.match.domain.MatchStatus
+import com.quizstriker.match.domain.QuizResult
+import com.quizstriker.match.domain.QuizResultType
+import com.quizstriker.match.dto.MatchBoardCell
+import com.quizstriker.match.dto.MatchStateResponse
+import com.quizstriker.match.exception.MatchNotFoundException
+import com.quizstriker.match.exception.MatchParticipantAccessException
+import com.quizstriker.match.repository.MatchParticipantRepository
+import com.quizstriker.match.repository.MatchQuizRepository
+import com.quizstriker.match.repository.MatchRepository
+import com.quizstriker.match.repository.QuizResultRepository
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+
+@Service
+class MatchStateService(
+    private val matches: MatchRepository,
+    private val participants: MatchParticipantRepository,
+    private val matchQuizzes: MatchQuizRepository,
+    private val results: QuizResultRepository,
+    private val clock: Clock,
+) {
+    @Transactional(readOnly = true)
+    fun state(playerId: Long, matchId: Long): MatchStateResponse {
+        val match = matches.findById(matchId).orElseThrow { MatchNotFoundException() }
+        val participantStates = participants.findParticipantStates(matchId)
+        val participant = participantStates.firstOrNull { it.playerId == playerId } ?: throw MatchParticipantAccessException()
+        val now = clock.instant()
+        val deadline = match.submissionDeadline()?.toInstant(ZoneOffset.UTC)
+        val remainingMillis = when (match.status) {
+            MatchStatus.WAITING -> Duration.ofSeconds(Match.DURATION_SECONDS).toMillis()
+            MatchStatus.RUNNING -> Duration.between(now, requireNotNull(deadline)).toMillis().coerceAtLeast(0)
+            MatchStatus.FINISHED -> 0L
+        }
+        val myResults = results.findResultSummaries(participant.id).associateBy { it.matchQuizId }
+        val activeSince = LocalDateTime.ofInstant(now, ZoneOffset.UTC).minusSeconds(QuizResult.DURATION_SECONDS)
+        val board = matchQuizzes.findBoardRows(matchId, QuizResultType.SOLVING, activeSince).map {
+            MatchBoardCell(
+                matchQuizId = it.matchQuizId,
+                boardPosition = it.boardPosition,
+                difficulty = it.difficulty,
+                status = it.status,
+                solvingCount = if (match.status == MatchStatus.RUNNING && remainingMillis > 0) it.solvingCount else 0,
+                myResultType = myResults[it.matchQuizId]?.resultType,
+            )
+        }
+        return MatchStateResponse(
+            id = matchId,
+            hostPlayerId = requireNotNull(match.hostPlayer.id),
+            maxPlayers = match.maxPlayers.count,
+            quizCount = match.quizCount.count,
+            status = match.status,
+            startedAt = match.startedAt?.toInstant(ZoneOffset.UTC),
+            endsAt = deadline,
+            endedAt = match.endedAt?.toInstant(ZoneOffset.UTC),
+            remainingMillis = remainingMillis,
+            participants = participantStates,
+            board = board,
+        )
+    }
+}
