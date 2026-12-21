@@ -1,5 +1,7 @@
 package com.quizstriker.match.exception
 
+import com.quizstriker.quiz.domain.QuizDifficulty
+
 class InvalidMatchSettingsException(message: String) : RuntimeException(message)
 
 class ActiveMatchParticipationException : RuntimeException("Player already participates in a waiting or running match.")
@@ -11,3 +13,9 @@ class MatchNotWaitingException(message: String = "Only a waiting match can be jo
 class MatchFullException : RuntimeException("Match is full.")
 
 class MatchParticipationRequiredException : RuntimeException("Player does not participate in this match.")
+
+class InsufficientQuizzesException(
+    val difficulty: QuizDifficulty,
+    val requiredCount: Int,
+    val availableCount: Int,
+) : RuntimeException("Not enough $difficulty quizzes: required $requiredCount, available $availableCount.")
