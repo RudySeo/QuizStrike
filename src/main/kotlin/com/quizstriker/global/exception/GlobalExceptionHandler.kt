@@ -13,6 +13,9 @@ import com.quizstriker.match.exception.MatchPlayUnavailableException
 import com.quizstriker.match.exception.MatchQuizNotFoundException
 import com.quizstriker.match.exception.MatchParticipationRequiredException
 import com.quizstriker.match.exception.QuizSelectionConflictException
+import com.quizstriker.match.exception.InvalidQuizSubmissionException
+import com.quizstriker.match.exception.QuizResultNotFoundException
+import com.quizstriker.match.exception.QuizSubmissionConflictException
 import com.quizstriker.player.exception.GuestSessionRequiredException
 import com.quizstriker.player.exception.InvalidNicknameException
 import com.quizstriker.player.exception.NicknameAlreadyExistsException
@@ -26,7 +29,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
-    @ExceptionHandler(InvalidNicknameException::class, InvalidMatchSettingsException::class)
+    @ExceptionHandler(InvalidNicknameException::class, InvalidMatchSettingsException::class, InvalidQuizSubmissionException::class)
     fun invalidInput(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, requireNotNull(exception.message))
 
@@ -47,6 +50,7 @@ class GlobalExceptionHandler {
         InsufficientQuizzesException::class,
         MatchPlayUnavailableException::class,
         QuizSelectionConflictException::class,
+        QuizSubmissionConflictException::class,
     )
     fun matchConflict(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, requireNotNull(exception.message))
@@ -55,7 +59,7 @@ class GlobalExceptionHandler {
     fun matchAccessDenied(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, requireNotNull(exception.message))
 
-    @ExceptionHandler(MatchNotFoundException::class, MatchQuizNotFoundException::class)
+    @ExceptionHandler(MatchNotFoundException::class, MatchQuizNotFoundException::class, QuizResultNotFoundException::class)
     fun matchNotFound(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, requireNotNull(exception.message))
 

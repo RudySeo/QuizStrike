@@ -71,6 +71,22 @@ class QuizResult(matchQuiz: MatchQuiz, matchParticipant: MatchParticipant, start
     fun isSolvingAt(time: LocalDateTime): Boolean =
         resultType == QuizResultType.SOLVING && !time.isBefore(startedAt) && time.isBefore(expiresAt())
 
+    fun nextAttemptNo(): Int? = if (resultType == QuizResultType.SOLVING) wrongCount + 1 else null
+
+    fun wasCorrectAttempt(attemptNo: Int): Boolean =
+        (resultType == QuizResultType.BEST || resultType == QuizResultType.GOOD) && attemptNo == wrongCount + 1
+
+    fun hasProcessedAttempt(attemptNo: Int): Boolean =
+        attemptNo in 1..wrongCount || wasCorrectAttempt(attemptNo)
+
+    fun recordWrongAnswer() {
+        check(resultType == QuizResultType.SOLVING && wrongCount < MAX_ATTEMPTS) { "No answer attempts remain." }
+        wrongCount++
+        if (wrongCount == MAX_ATTEMPTS) {
+            resultType = QuizResultType.WRONG_LIMIT
+        }
+    }
+
     companion object {
         const val DURATION_SECONDS = 30L
         const val MAX_ATTEMPTS = 3

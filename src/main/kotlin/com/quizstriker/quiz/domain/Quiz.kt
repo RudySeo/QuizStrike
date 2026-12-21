@@ -10,6 +10,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.Table
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
+import java.util.Locale
 
 @Entity
 @Table(name = "quizzes")
@@ -44,4 +45,10 @@ class Quiz(
         require(answer.isNotBlank()) { "Answer must not be blank." }
         require(answer.length <= 255) { "Answer must be at most 255 characters." }
     }
+
+    fun matchesAnswer(submittedAnswer: String): Boolean =
+        normalizeAnswer(answer) == normalizeAnswer(submittedAnswer)
+
+    private fun normalizeAnswer(value: String): String =
+        value.filterNot { it.isWhitespace() }.lowercase(Locale.ROOT)
 }

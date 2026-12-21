@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 
 interface QuizResultRepository : JpaRepository<QuizResult, Long> {
+    fun findByIdAndMatchQuiz_Match_Id(id: Long, matchId: Long): QuizResult?
     fun findByMatchQuiz_IdAndMatchParticipant_Id(matchQuizId: Long, participantId: Long): QuizResult?
     fun existsByMatchParticipant_IdAndResultType(participantId: Long, resultType: QuizResultType): Boolean
 

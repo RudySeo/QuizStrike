@@ -3,12 +3,16 @@ package com.quizstriker.match.service
 import com.quizstriker.match.domain.MatchQuizStatus
 import com.quizstriker.match.domain.QuizResult
 import com.quizstriker.match.domain.QuizResultType
+import com.quizstriker.match.dto.QuizAnswerResponse
 import com.quizstriker.match.dto.QuizSelectionResponse
 import com.quizstriker.match.exception.MatchNotFoundException
 import com.quizstriker.match.exception.MatchParticipantAccessException
 import com.quizstriker.match.exception.MatchPlayUnavailableException
 import com.quizstriker.match.exception.MatchQuizNotFoundException
+import com.quizstriker.match.exception.InvalidQuizSubmissionException
+import com.quizstriker.match.exception.QuizResultNotFoundException
 import com.quizstriker.match.exception.QuizSelectionConflictException
+import com.quizstriker.match.exception.QuizSubmissionConflictException
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchQuizRepository
 import com.quizstriker.match.repository.MatchRepository
@@ -16,6 +20,7 @@ import com.quizstriker.match.repository.QuizResultRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
@@ -59,6 +64,49 @@ class QuizPlayService(
         return results.save(QuizResult(quiz, participant, now)).toSelectionResponse(deadline)
     }
 
+    @Transactional
+    fun submit(playerId: Long, matchId: Long, resultId: Long, attemptNo: Int, answer: String, receivedAt: Instant): QuizAnswerResponse {
+        if (attemptNo !in 1..QuizResult.MAX_ATTEMPTS || answer.isBlank()) {
+            throw InvalidQuizSubmissionException("A non-blank answer and an attempt number from 1 to 3 are required.")
+        }
+        val match = matches.findByIdForUpdate(matchId) ?: throw MatchNotFoundException()
+        val result = results.findByIdAndMatchQuiz_Match_Id(resultId, matchId) ?: throw QuizResultNotFoundException()
+        if (result.matchParticipant.player.id != playerId || result.matchParticipant.match.id != matchId) {
+            throw MatchParticipantAccessException()
+        }
+        if (result.hasProcessedAttempt(attemptNo)) {
+            return result.toAnswerResponse(attemptNo, result.wasCorrectAttempt(attemptNo), replayed = true)
+        }
+        if (attemptNo != result.nextAttemptNo()) {
+            throw QuizSubmissionConflictException("This is not the next available answer attempt.")
+        }
+        val submittedAt = LocalDateTime.ofInstant(receivedAt, ZoneOffset.UTC)
+        if (!match.acceptsPlayAt(submittedAt)) {
+            throw MatchPlayUnavailableException()
+        }
+        if (!result.isSolvingAt(submittedAt) || result.matchQuiz.status == MatchQuizStatus.UNSOLVED) {
+            throw QuizSubmissionConflictException("This quiz is no longer available for answering.")
+        }
+        val correct = result.matchQuiz.quiz.matchesAnswer(answer)
+        if (!correct) {
+            result.recordWrongAnswer()
+        }
+        return result.toAnswerResponse(attemptNo, correct, replayed = false)
+    }
+
+    private fun QuizResult.toAnswerResponse(attemptNo: Int, correct: Boolean, replayed: Boolean): QuizAnswerResponse =
+        QuizAnswerResponse(
+            quizResultId = requireNotNull(id),
+            matchQuizId = requireNotNull(matchQuiz.id),
+            attemptNo = attemptNo,
+            correct = correct,
+            replayed = replayed,
+            resultType = resultType,
+            wrongCount = wrongCount,
+            earnedScore = earnedScore,
+            nextAttemptNo = nextAttemptNo(),
+        )
+
     private fun QuizResult.toSelectionResponse(matchDeadline: LocalDateTime): QuizSelectionResponse =
         QuizSelectionResponse(
             quizResultId = requireNotNull(id),
@@ -69,6 +117,6 @@ class QuizPlayService(
             startedAt = startedAt.toInstant(ZoneOffset.UTC),
             expiresAt = minOf(expiresAt(), matchDeadline).toInstant(ZoneOffset.UTC),
             wrongCount = wrongCount,
-            nextAttemptNo = wrongCount + 1,
+            nextAttemptNo = requireNotNull(nextAttemptNo()),
         )
 }

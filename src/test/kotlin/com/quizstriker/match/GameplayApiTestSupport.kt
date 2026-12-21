@@ -126,8 +126,8 @@ abstract class GameplayApiTestSupport {
     protected fun seedQuiz(difficulty: QuizDifficulty, answer: String = "세종대왕"): Long =
         requireNotNull(quizzes.save(Quiz(prefix + "quiz-" + quizSequence++, answer, difficulty)).id)
 
-    protected fun startGame(capacity: Int = 2, quizCount: QuizCount = QuizCount.NINE_9): Game {
-        seedQuizzes(quizCount)
+    protected fun startGame(capacity: Int = 2, quizCount: QuizCount = QuizCount.NINE_9, answer: String = "세종대왕"): Game {
+        seedQuizzes(quizCount, answer)
         val game = fullMatch(capacity, quizCount.count)
         assertEquals(200, post(game.host, "/api/matches/${game.id}/start").statusCode())
         return game

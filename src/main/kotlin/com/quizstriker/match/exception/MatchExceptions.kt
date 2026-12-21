@@ -26,6 +26,12 @@ class MatchQuizNotFoundException : RuntimeException("Match quiz not found.")
 
 class QuizSelectionConflictException(message: String) : RuntimeException(message)
 
+class QuizResultNotFoundException : RuntimeException("Quiz result not found.")
+
+class InvalidQuizSubmissionException(message: String) : RuntimeException(message)
+
+class QuizSubmissionConflictException(message: String) : RuntimeException(message)
+
 class InsufficientQuizzesException(
     val difficulty: QuizDifficulty,
     val requiredCount: Int,
