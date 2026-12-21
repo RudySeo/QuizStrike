@@ -16,9 +16,9 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class PlayerService(private val players: PlayerRepository) {
     @Transactional
-    fun register(nickname: String?, existingPlayerId: Long?): RegistrationResult {
+    fun register(nickname: String, existingPlayerId: Long?): RegistrationResult {
         val candidate = try {
-            Player(nickname?.trim().orEmpty())
+            Player(nickname.trim())
         } catch (_: IllegalArgumentException) {
             throw InvalidNicknameException()
         }

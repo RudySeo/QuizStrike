@@ -2,6 +2,8 @@ package com.quizstriker.match.dto
 
 import com.quizstriker.match.domain.MatchQuizStatus
 import com.quizstriker.match.domain.MatchStatus
+import com.quizstriker.match.domain.MaxPlayers
+import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.quiz.domain.QuizDifficulty
 import java.time.Instant
@@ -9,8 +11,8 @@ import java.time.Instant
 data class MatchStateResponse(
     val id: Long,
     val hostPlayerId: Long,
-    val maxPlayers: Int,
-    val quizCount: Int,
+    val maxPlayers: MaxPlayers,
+    val quizCount: QuizCount,
     val status: MatchStatus,
     val startedAt: Instant?,
     val endsAt: Instant?,

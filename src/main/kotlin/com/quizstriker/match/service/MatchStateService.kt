@@ -54,8 +54,8 @@ class MatchStateService(
         return MatchStateResponse(
             id = matchId,
             hostPlayerId = requireNotNull(match.hostPlayer.id),
-            maxPlayers = match.maxPlayers.count,
-            quizCount = match.quizCount.count,
+            maxPlayers = match.maxPlayers,
+            quizCount = match.quizCount,
             status = match.status,
             startedAt = match.startedAt?.toInstant(ZoneOffset.UTC),
             endsAt = deadline,

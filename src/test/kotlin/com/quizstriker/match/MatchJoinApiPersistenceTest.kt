@@ -1,5 +1,8 @@
 package com.quizstriker.match
 
+import com.quizstriker.match.domain.MaxPlayers
+import com.quizstriker.match.domain.QuizCount
+import com.quizstriker.match.dto.CreateMatchRequest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -71,8 +74,8 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
         val result = json(response)
         assertEquals(matchId, result.get("id").asLong())
         assertEquals(host.id, result.get("hostPlayerId").asLong())
-        assertEquals(2, result.get("maxPlayers").asInt())
-        assertEquals(9, result.get("quizCount").asInt())
+        assertEquals("TWO_2", result.get("maxPlayers").asString())
+        assertEquals("NINE_9", result.get("quizCount").asString())
         assertEquals("WAITING", result.get("status").asString())
         assertEquals(2, result.get("participantCount").asInt())
         assertEquals(0, jdbc.queryForObject(
@@ -263,7 +266,7 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
     }
 
     private fun creationRequest(maxPlayers: Int): HttpRequest =
-        post("/api/matches", mapper.writeValueAsString(mapOf("maxPlayers" to maxPlayers, "quizCount" to 9)))
+        post("/api/matches", mapper.writeValueAsString(CreateMatchRequest(MaxPlayers.entries.single { it.count == maxPlayers }, QuizCount.NINE_9)))
 
     private fun join(guest: Guest, matchId: Long): HttpResponse<String> = send(guest.browser, joinRequest(matchId))
 

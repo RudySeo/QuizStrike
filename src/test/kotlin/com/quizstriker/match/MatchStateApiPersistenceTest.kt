@@ -19,6 +19,8 @@ class MatchStateApiPersistenceTest : GameplayApiTestSupport() {
 
         val state = state(game.host, game.id)
         assertEquals("RUNNING", state.get("status").asString())
+        assertEquals("TWO_2", state.get("maxPlayers").asString())
+        assertEquals("NINE_9", state.get("quizCount").asString())
         assertEquals(169500L, state.get("remainingMillis").asLong())
         assertEquals(game.host.id, state.get("hostPlayerId").asLong())
         val roster = state.get("participants").toList()

@@ -4,5 +4,5 @@ import jakarta.validation.constraints.NotBlank
 
 data class RegisterPlayerRequest(
     @field:NotBlank
-    val nickname: String? = null,
+    val nickname: String,
 )

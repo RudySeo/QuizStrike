@@ -247,6 +247,9 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
             mapOf("attemptNo" to 1, "answer" to 123),
             mapOf("attemptNo" to 1, "answer" to " "),
             mapOf("attemptNo" to 1),
+            mapOf("attemptNo" to null, "answer" to "세종대왕"),
+            mapOf("answer" to "세종대왕"),
+            mapOf("attemptNo" to 1, "answer" to null),
         )
         invalidBodies.forEach { assertEquals(400, post(game.host, url, it).statusCode(), it.toString()) }
         assertEquals(401, send(browser(), answerRequest(game.id, result, 1, "세종대왕")).statusCode())

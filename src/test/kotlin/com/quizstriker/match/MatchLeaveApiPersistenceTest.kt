@@ -1,5 +1,8 @@
 package com.quizstriker.match
 
+import com.quizstriker.match.domain.MaxPlayers
+import com.quizstriker.match.domain.QuizCount
+import com.quizstriker.match.dto.CreateMatchRequest
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.service.MatchService
@@ -342,7 +345,8 @@ class MatchLeaveApiPersistenceTest @Autowired constructor(
     }
 
     private fun create(guest: Guest, capacity: Int = 2): Long {
-        val request = post("/api/matches", mapper.writeValueAsString(mapOf("maxPlayers" to capacity, "quizCount" to 9)))
+        val settings = CreateMatchRequest(MaxPlayers.entries.single { it.count == capacity }, QuizCount.NINE_9)
+        val request = post("/api/matches", mapper.writeValueAsString(settings))
         val response = send(guest.browser, request)
         assertEquals(201, response.statusCode())
         return json(response).get("id").asLong()
@@ -376,7 +380,8 @@ class MatchLeaveApiPersistenceTest @Autowired constructor(
     private fun json(response: HttpResponse<String>): JsonNode = mapper.readTree(response.body())
 
     private fun listedMatches(capacity: Int = 2): JsonNode {
-        val request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port/api/matches?maxPlayers=$capacity&quizCount=9"))
+        val maxPlayers = MaxPlayers.entries.single { it.count == capacity }
+        val request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port/api/matches?maxPlayers=$maxPlayers&quizCount=${QuizCount.NINE_9}"))
             .timeout(Duration.ofSeconds(15))
             .GET()
             .build()

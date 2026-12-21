@@ -88,6 +88,7 @@ class PlayerApiPersistenceTest @Autowired constructor(
         val browser = browser()
         val invalidBodies = listOf(
             "{}", "{\"nickname\":null}", "{\"nickname\":\" \"}",
+            "{\"nickname\":123}", "{\"nickname\":true}",
             mapper.writeValueAsString(mapOf("nickname" to prefix.padEnd(51, '가'))), "{",
         )
         invalidBodies.forEach { body -> assertEquals(400, send(browser, registrationRequest(body)).statusCode()) }

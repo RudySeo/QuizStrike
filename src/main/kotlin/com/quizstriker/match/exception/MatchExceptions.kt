@@ -2,8 +2,6 @@ package com.quizstriker.match.exception
 
 import com.quizstriker.quiz.domain.QuizDifficulty
 
-class InvalidMatchSettingsException(message: String) : RuntimeException(message)
-
 class ActiveMatchParticipationException : RuntimeException("Player already participates in a waiting or running match.")
 
 class MatchNotFoundException : RuntimeException("Match not found.")

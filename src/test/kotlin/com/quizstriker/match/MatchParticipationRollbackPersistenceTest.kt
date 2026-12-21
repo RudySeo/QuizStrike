@@ -2,6 +2,8 @@ package com.quizstriker.match
 
 import com.quizstriker.PersistenceTest
 import com.quizstriker.match.domain.MatchParticipant
+import com.quizstriker.match.domain.MaxPlayers
+import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.service.MatchService
 import com.quizstriker.player.domain.Player
@@ -50,7 +52,7 @@ class MatchParticipationRollbackPersistenceTest @Autowired constructor(
                 throw DataIntegrityViolationException("Injected participant save failure")
             }.`when`(participants).save(any(MatchParticipant::class.java) ?: matcherFallback)
 
-            val failure = assertThrows<DataIntegrityViolationException> { matches.create(playerId, 2, 9) }
+            val failure = assertThrows<DataIntegrityViolationException> { matches.create(playerId, MaxPlayers.TWO_2, QuizCount.NINE_9) }
             assertEquals("Injected participant save failure", failure.message)
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM matches WHERE host_player_id = ?", Int::class.java, playerId))
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM match_participants WHERE player_id = ?", Int::class.java, playerId))
@@ -68,7 +70,7 @@ class MatchParticipationRollbackPersistenceTest @Autowired constructor(
         val matcherFallback = mock(MatchParticipant::class.java)
 
         try {
-            val matchId = matches.create(hostId, 2, 9).id
+            val matchId = matches.create(hostId, MaxPlayers.TWO_2, QuizCount.NINE_9).id
             doAnswer { invocation ->
                 assertMySqlDefaultIsolation()
                 val participant = invocation.getArgument<MatchParticipant>(0)

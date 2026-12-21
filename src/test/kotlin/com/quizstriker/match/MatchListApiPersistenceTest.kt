@@ -85,7 +85,7 @@ class MatchListApiPersistenceTest @Autowired constructor(
         createMatch(capacity, count, status = MatchStatus.RUNNING, participantCount = 4)
         createMatch(capacity, count, status = MatchStatus.FINISHED, participantCount = 4)
 
-        assertList(4, 25, listOf(partial, full))
+        assertList(capacity, count, listOf(partial, full))
     }
 
     @Test
@@ -96,22 +96,24 @@ class MatchListApiPersistenceTest @Autowired constructor(
         val first = createMatch(capacity, count)
         val second = createMatch(capacity, count)
 
-        assertList(2, 9, listOf(first, second, latest))
+        assertList(capacity, count, listOf(first, second, latest))
     }
 
     @Test
     fun `invalid or missing filters return bad request`() {
         val invalidQueries = listOf(
             "",
-            "maxPlayers=2",
-            "quizCount=9",
-            "maxPlayers=&quizCount=9",
-            "maxPlayers=3&quizCount=9",
-            "maxPlayers=2&quizCount=10",
-            "maxPlayers=2.0&quizCount=9",
-            "maxPlayers=2&quizCount=9.5",
-            "maxPlayers=two&quizCount=9",
-            "maxPlayers=2&quizCount=4294967305",
+            "maxPlayers=TWO_2",
+            "quizCount=NINE_9",
+            "maxPlayers=&quizCount=NINE_9",
+            "maxPlayers=THREE_3&quizCount=NINE_9",
+            "maxPlayers=TWO_2&quizCount=TEN_10",
+            "maxPlayers=2&quizCount=NINE_9",
+            "maxPlayers=2.0&quizCount=NINE_9",
+            "maxPlayers=TWO_2&quizCount=9",
+            "maxPlayers=TWO_2&quizCount=9.5",
+            "maxPlayers=two_2&quizCount=NINE_9",
+            "maxPlayers=TWO_2&quizCount=4294967305",
         )
         invalidQueries.forEach { query ->
             assertEquals(400, get(query).statusCode(), query)
@@ -122,7 +124,7 @@ class MatchListApiPersistenceTest @Autowired constructor(
     fun `an unmatched configuration returns an empty array`() {
         createMatch(MaxPlayers.TWO_2, QuizCount.NINE_9)
 
-        assertList(8, 81, emptyList())
+        assertList(MaxPlayers.EIGHT_8, QuizCount.EIGHTY_ONE_81, emptyList())
     }
 
     private fun createMatch(
@@ -148,12 +150,12 @@ class MatchListApiPersistenceTest @Autowired constructor(
             participants.save(MatchParticipant(saved, createPlayer()))
         }
 
-        return MatchResponse(matchId, requireNotNull(host.id), capacity.count, count.count, status, participantCount)
+        return MatchResponse(matchId, requireNotNull(host.id), capacity, count, status, participantCount)
     }
 
     private fun createPlayer(): Player = players.save(Player(prefix + playerSequence++))
 
-    private fun assertList(maxPlayers: Int, quizCount: Int, expected: List<MatchResponse>) {
+    private fun assertList(maxPlayers: MaxPlayers, quizCount: QuizCount, expected: List<MatchResponse>) {
         val response = get("maxPlayers=$maxPlayers&quizCount=$quizCount")
         assertEquals(200, response.statusCode())
         assertEquals(mapper.readTree(mapper.writeValueAsString(expected)), mapper.readTree(response.body()))

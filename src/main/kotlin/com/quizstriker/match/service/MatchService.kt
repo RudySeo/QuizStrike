@@ -7,7 +7,6 @@ import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.dto.MatchResponse
 import com.quizstriker.match.exception.ActiveMatchParticipationException
-import com.quizstriker.match.exception.InvalidMatchSettingsException
 import com.quizstriker.match.exception.MatchFullException
 import com.quizstriker.match.exception.MatchNotFoundException
 import com.quizstriker.match.exception.MatchNotWaitingException
@@ -26,28 +25,25 @@ class MatchService(
     private val participants: MatchParticipantRepository,
 ) {
     @Transactional(readOnly = true)
-    fun list(maxPlayers: Int?, quizCount: Int?): List<MatchResponse> =
-        matches.findMatchList(requireMaxPlayers(maxPlayers), requireQuizCount(quizCount), MatchStatus.WAITING)
+    fun list(maxPlayers: MaxPlayers, quizCount: QuizCount): List<MatchResponse> =
+        matches.findMatchList(maxPlayers, quizCount, MatchStatus.WAITING)
             .map { match ->
                 MatchResponse(
                     id = match.id,
                     hostPlayerId = match.hostPlayerId,
-                    maxPlayers = match.maxPlayers.count,
-                    quizCount = match.quizCount.count,
+                    maxPlayers = match.maxPlayers,
+                    quizCount = match.quizCount,
                     status = match.status,
                     participantCount = Math.toIntExact(match.participantCount),
                 )
             }
 
     @Transactional
-    fun create(playerId: Long, maxPlayers: Int?, quizCount: Int?): MatchResponse {
-        val capacity = requireMaxPlayers(maxPlayers)
-        val count = requireQuizCount(quizCount)
-
+    fun create(playerId: Long, maxPlayers: MaxPlayers, quizCount: QuizCount): MatchResponse {
         val host = players.findByIdForUpdate(playerId) ?: throw GuestSessionRequiredException()
         requireNoActiveParticipation(playerId)
 
-        val match = matches.save(Match(host, capacity, count))
+        val match = matches.save(Match(host, maxPlayers, quizCount))
         participants.save(MatchParticipant(match, host))
 
         return match.toResponse(1)
@@ -112,17 +108,9 @@ class MatchService(
         MatchResponse(
             id = requireNotNull(id),
             hostPlayerId = requireNotNull(hostPlayer.id),
-            maxPlayers = maxPlayers.count,
-            quizCount = quizCount.count,
+            maxPlayers = maxPlayers,
+            quizCount = quizCount,
             status = status,
             participantCount = participantCount,
         )
-
-    private fun requireMaxPlayers(maxPlayers: Int?): MaxPlayers =
-        MaxPlayers.entries.firstOrNull { it.count == maxPlayers }
-            ?: throw InvalidMatchSettingsException("Maximum players must be 2, 4, or 8.")
-
-    private fun requireQuizCount(quizCount: Int?): QuizCount =
-        QuizCount.entries.firstOrNull { it.count == quizCount }
-            ?: throw InvalidMatchSettingsException("Quiz count must be 9, 25, 49, or 81.")
 }

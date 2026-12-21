@@ -343,6 +343,8 @@ Rules:
 - Request DTO와 Response DTO를 구분한다.
 - Entity를 API 응답으로 직접 노출하지 않는다.
 - DTO에 핵심 비즈니스 로직을 작성하지 않는다.
+- 게임방 생성, 목록 조회 및 게임 상태 응답은 MaxPlayers와 QuizCount의 Enum 이름을 사용한다. 예를 들어 생성 요청은 {"maxPlayers":"FOUR_4","quizCount":"TWENTY_FIVE_25"}이고 목록 조회 조건은 maxPlayers=FOUR_4&quizCount=TWENTY_FIVE_25이다.
+- 입력 DTO는 필수 값의 Kotlin 타입을 명시한다. 공통 Jackson 설정에서 Enum 순번 숫자와 정수·문자열 간 자동 타입 변환 및 소수의 정수 변환을 거절하고, 값의 범위와 비즈니스 규칙은 Bean Validation 및 Service에서 검증한다.
 - 클라이언트에 불필요한 데이터를 반환하지 않는다.
 - 정답 제출 전에 원본 퀴즈의 정답을 노출하지 않는다.
 

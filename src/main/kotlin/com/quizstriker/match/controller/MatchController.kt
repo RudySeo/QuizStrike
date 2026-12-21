@@ -1,5 +1,7 @@
 package com.quizstriker.match.controller
 
+import com.quizstriker.match.domain.MaxPlayers
+import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.dto.CreateMatchRequest
 import com.quizstriker.match.dto.MatchResponse
 import com.quizstriker.match.dto.MatchStartResponse
@@ -9,7 +11,6 @@ import com.quizstriker.match.service.MatchStartService
 import com.quizstriker.match.service.MatchStateService
 import com.quizstriker.player.controller.GuestSession
 import jakarta.servlet.http.HttpServletRequest
-import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.GetMapping
@@ -31,17 +32,17 @@ class MatchController(
 ) {
     @GetMapping
     fun list(
-        @RequestParam(required = false) maxPlayers: String?,
-        @RequestParam(required = false) quizCount: String?,
-    ): List<MatchResponse> = matches.list(maxPlayers?.toIntOrNull(), quizCount?.toIntOrNull())
+        @RequestParam("maxPlayers") maxPlayers: MaxPlayers,
+        @RequestParam("quizCount") quizCount: QuizCount,
+    ): List<MatchResponse> = matches.list(maxPlayers, quizCount)
 
     @PostMapping(consumes = [MediaType.APPLICATION_JSON_VALUE])
     @ResponseStatus(HttpStatus.CREATED)
-    fun create(@Valid @RequestBody body: CreateMatchRequest, request: HttpServletRequest): MatchResponse =
+    fun create(@RequestBody body: CreateMatchRequest, request: HttpServletRequest): MatchResponse =
         matches.create(
             guestSession.requirePlayerId(request.getSession(false)),
-            body.maxPlayersValue(),
-            body.quizCountValue(),
+            body.maxPlayers,
+            body.quizCount,
         )
 
     @PostMapping("/{matchId}/join")

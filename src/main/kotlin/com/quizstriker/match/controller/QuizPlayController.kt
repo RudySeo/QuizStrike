@@ -38,8 +38,8 @@ class QuizPlayController(private val quizPlay: QuizPlayService, private val gues
         guestSession.requirePlayerId(request.getSession(false)),
         matchId,
         quizResultId,
-        body.attemptNoValue(),
-        body.answerValue(),
+        body.attemptNo,
+        body.answer,
         receivedAt,
     )
 }

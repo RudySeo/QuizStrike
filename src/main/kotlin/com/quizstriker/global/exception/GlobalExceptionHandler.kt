@@ -1,7 +1,6 @@
 package com.quizstriker.global.exception
 
 import com.quizstriker.match.exception.ActiveMatchParticipationException
-import com.quizstriker.match.exception.InvalidMatchSettingsException
 import com.quizstriker.match.exception.InsufficientQuizzesException
 import com.quizstriker.match.exception.MatchFullException
 import com.quizstriker.match.exception.MatchHostRequiredException
@@ -24,18 +23,24 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
-    @ExceptionHandler(InvalidNicknameException::class, InvalidMatchSettingsException::class, InvalidQuizSubmissionException::class)
+    @ExceptionHandler(InvalidNicknameException::class, InvalidQuizSubmissionException::class)
     fun invalidInput(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, requireNotNull(exception.message))
 
     @ExceptionHandler(MethodArgumentNotValidException::class, HttpMessageNotReadableException::class)
     fun invalidRequest(): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request body.")
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class, MissingServletRequestParameterException::class)
+    fun invalidParameter(): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request parameters.")
 
     @ExceptionHandler(NicknameAlreadyExistsException::class, PlayerIdentityConflictException::class)
     fun playerConflict(exception: RuntimeException): ProblemDetail =

@@ -1,6 +1,7 @@
 package com.quizstriker.match
 
 import com.quizstriker.match.domain.QuizCount
+import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.quiz.domain.Quiz
 import com.quizstriker.quiz.domain.QuizDifficulty
 import com.quizstriker.quiz.repository.QuizRepository
@@ -104,7 +105,9 @@ abstract class GameplayApiTestSupport {
     }
 
     protected fun createMatch(host: Guest, capacity: Int = 2, quizCount: Int = 9): Long {
-        val response = post(host, "/api/matches", mapOf("maxPlayers" to capacity, "quizCount" to quizCount))
+        val maxPlayers = MaxPlayers.entries.single { it.count == capacity }
+        val count = QuizCount.entries.single { it.count == quizCount }
+        val response = post(host, "/api/matches", mapOf("maxPlayers" to maxPlayers, "quizCount" to count))
         assertEquals(201, response.statusCode())
         return json(response).get("id").asLong()
     }
@@ -155,7 +158,7 @@ abstract class GameplayApiTestSupport {
     protected fun answer(guest: Guest, matchId: Long, resultId: Long, attemptNo: Int = 1, answer: String = "세종대왕"): HttpResponse<String> =
         send(guest.browser, answerRequest(matchId, resultId, attemptNo, answer))
 
-    protected fun postRequest(path: String, body: Map<String, Any>? = null): HttpRequest {
+    protected fun postRequest(path: String, body: Map<String, Any?>? = null): HttpRequest {
         val builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port$path"))
             .timeout(Duration.ofSeconds(15))
         return if (body == null) {
@@ -166,7 +169,7 @@ abstract class GameplayApiTestSupport {
         }
     }
 
-    protected fun post(guest: Guest, path: String, body: Map<String, Any>? = null): HttpResponse<String> =
+    protected fun post(guest: Guest, path: String, body: Map<String, Any?>? = null): HttpResponse<String> =
         send(guest.browser, postRequest(path, body))
 
     protected fun send(browser: HttpClient, request: HttpRequest): HttpResponse<String> =

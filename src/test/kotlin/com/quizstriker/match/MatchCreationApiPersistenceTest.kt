@@ -1,5 +1,8 @@
 package com.quizstriker.match
 
+import com.quizstriker.match.domain.MaxPlayers
+import com.quizstriker.match.domain.QuizCount
+import com.quizstriker.match.dto.CreateMatchRequest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -55,8 +58,8 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
 
     @Test
     fun `all twelve match configurations create a waiting match with one host participant`() {
-        for (maxPlayers in listOf(2, 4, 8)) {
-            for (quizCount in listOf(9, 25, 49, 81)) {
+        for (maxPlayers in MaxPlayers.entries) {
+            for (quizCount in QuizCount.entries) {
                 browser().use { browser ->
                     val playerId = register(browser, "$maxPlayers-$quizCount")
                     val response = create(browser, maxPlayers, quizCount)
@@ -65,8 +68,8 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
                     val match = json(response)
                     val matchId = match.get("id").asLong()
                     assertEquals(playerId, match.get("hostPlayerId").asLong())
-                    assertEquals(maxPlayers, match.get("maxPlayers").asInt())
-                    assertEquals(quizCount, match.get("quizCount").asInt())
+                    assertEquals(maxPlayers.name, match.get("maxPlayers").asString())
+                    assertEquals(quizCount.name, match.get("quizCount").asString())
                     assertEquals("WAITING", match.get("status").asString())
                     assertEquals(1, match.get("participantCount").asInt())
                     assertEquals(playerId, jdbc.queryForObject("SELECT host_player_id FROM matches WHERE id = ?", Long::class.java, matchId))
@@ -82,17 +85,24 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
         browser().use { browser ->
             val playerId = register(browser, "invalid")
             val invalidBodies = listOf(
-                "{\"maxPlayers\":3,\"quizCount\":9}",
-                "{\"maxPlayers\":2,\"quizCount\":10}",
-                "{\"maxPlayers\":2.5,\"quizCount\":9}",
-                "{\"maxPlayers\":2,\"quizCount\":9.5}",
-                "{\"maxPlayers\":2.0,\"quizCount\":9}",
-                "{\"maxPlayers\":\"2\",\"quizCount\":9}",
-                "{\"maxPlayers\":2,\"quizCount\":\"9\"}",
-                "{\"maxPlayers\":4294967298,\"quizCount\":9}",
-                "{\"maxPlayers\":2,\"quizCount\":4294967305}",
-                "{\"maxPlayers\":null,\"quizCount\":9}",
-                "{\"maxPlayers\":2}",
+                "{\"maxPlayers\":\"THREE_3\",\"quizCount\":\"NINE_9\"}",
+                "{\"maxPlayers\":\"TWO_2\",\"quizCount\":\"TEN_10\"}",
+                "{\"maxPlayers\":0,\"quizCount\":\"NINE_9\"}",
+                "{\"maxPlayers\":2,\"quizCount\":\"NINE_9\"}",
+                "{\"maxPlayers\":\"TWO_2\",\"quizCount\":0}",
+                "{\"maxPlayers\":\"TWO_2\",\"quizCount\":9}",
+                "{\"maxPlayers\":2.5,\"quizCount\":\"NINE_9\"}",
+                "{\"maxPlayers\":\"TWO_2\",\"quizCount\":9.5}",
+                "{\"maxPlayers\":2.0,\"quizCount\":\"NINE_9\"}",
+                "{\"maxPlayers\":\"2\",\"quizCount\":\"NINE_9\"}",
+                "{\"maxPlayers\":\"TWO_2\",\"quizCount\":\"0\"}",
+                "{\"maxPlayers\":4294967298,\"quizCount\":\"NINE_9\"}",
+                "{\"maxPlayers\":\"TWO_2\",\"quizCount\":4294967305}",
+                "{\"maxPlayers\":true,\"quizCount\":\"NINE_9\"}",
+                "{\"maxPlayers\":null,\"quizCount\":\"NINE_9\"}",
+                "{\"maxPlayers\":\"TWO_2\",\"quizCount\":null}",
+                "{\"maxPlayers\":\"TWO_2\"}",
+                "{\"quizCount\":\"NINE_9\"}",
             )
             invalidBodies.forEach { body -> assertEquals(400, send(browser, creationRequest(body)).statusCode(), body) }
             assertEquals(0, matchCount(playerId))
@@ -102,7 +112,7 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
     @Test
     fun `creation requires a registered guest session`() {
         browser().use { browser ->
-            assertEquals(401, create(browser, 2, 9).statusCode())
+            assertEquals(401, create(browser, MaxPlayers.TWO_2, QuizCount.NINE_9).statusCode())
         }
     }
 
@@ -112,7 +122,7 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
             browser().use { guestBrowser ->
                 register(hostBrowser, "host")
                 val guestId = register(guestBrowser, "guest")
-                val created = create(hostBrowser, 2, 9)
+                val created = create(hostBrowser, MaxPlayers.TWO_2, QuizCount.NINE_9)
                 assertEquals(201, created.statusCode())
                 val matchId = json(created).get("id").asLong()
                 jdbc.update(
@@ -120,9 +130,9 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
                     matchId, guestId, 0, startedAt,
                 )
 
-                assertEquals(409, create(guestBrowser, 4, 25).statusCode())
+                assertEquals(409, create(guestBrowser, MaxPlayers.FOUR_4, QuizCount.TWENTY_FIVE_25).statusCode())
                 jdbc.update("UPDATE matches SET status = 'RUNNING', started_at = ? WHERE id = ?", startedAt, matchId)
-                assertEquals(409, create(guestBrowser, 4, 25).statusCode())
+                assertEquals(409, create(guestBrowser, MaxPlayers.FOUR_4, QuizCount.TWENTY_FIVE_25).statusCode())
                 assertEquals(0, matchCount(guestId))
             }
         }
@@ -132,12 +142,12 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
     fun `a player can create another match after the previous match finishes`() {
         browser().use { browser ->
             val playerId = register(browser, "finished")
-            val first = create(browser, 2, 9)
+            val first = create(browser, MaxPlayers.TWO_2, QuizCount.NINE_9)
             assertEquals(201, first.statusCode())
             val previousId = json(first).get("id").asLong()
             jdbc.update("UPDATE matches SET status = 'FINISHED', started_at = ?, ended_at = ? WHERE id = ?", startedAt, startedAt.plusMinutes(3), previousId)
 
-            val second = create(browser, 4, 25)
+            val second = create(browser, MaxPlayers.FOUR_4, QuizCount.TWENTY_FIVE_25)
             assertEquals(201, second.statusCode())
             assertNotEquals(previousId, json(second).get("id").asLong())
             assertEquals(2, matchCount(playerId))
@@ -148,8 +158,8 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
     fun `concurrent creation by the same guest creates only one match and participant`() {
         browser().use { browser ->
             val playerId = register(browser, "concurrent")
-            val first = browser.sendAsync(creationRequest("{\"maxPlayers\":2,\"quizCount\":9}"), HttpResponse.BodyHandlers.ofString())
-            val second = browser.sendAsync(creationRequest("{\"maxPlayers\":4,\"quizCount\":25}"), HttpResponse.BodyHandlers.ofString())
+            val first = browser.sendAsync(creationRequest("{\"maxPlayers\":\"TWO_2\",\"quizCount\":\"NINE_9\"}"), HttpResponse.BodyHandlers.ofString())
+            val second = browser.sendAsync(creationRequest("{\"maxPlayers\":\"FOUR_4\",\"quizCount\":\"TWENTY_FIVE_25\"}"), HttpResponse.BodyHandlers.ofString())
 
             val statuses = listOf(first.get(20, TimeUnit.SECONDS).statusCode(), second.get(20, TimeUnit.SECONDS).statusCode())
             assertEquals(listOf(201, 409), statuses.sorted())
@@ -170,8 +180,8 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
         return json(response).get("id").asLong()
     }
 
-    private fun create(browser: HttpClient, maxPlayers: Int, quizCount: Int): HttpResponse<String> =
-        send(browser, creationRequest(mapper.writeValueAsString(mapOf("maxPlayers" to maxPlayers, "quizCount" to quizCount))))
+    private fun create(browser: HttpClient, maxPlayers: MaxPlayers, quizCount: QuizCount): HttpResponse<String> =
+        send(browser, creationRequest(mapper.writeValueAsString(CreateMatchRequest(maxPlayers, quizCount))))
 
     private fun creationRequest(body: String): HttpRequest = post("/api/matches?hostPlayerId=-1", body)
 
