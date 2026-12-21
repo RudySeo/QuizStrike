@@ -2,7 +2,9 @@ package com.quizstriker.match.controller
 
 import com.quizstriker.match.dto.CreateMatchRequest
 import com.quizstriker.match.dto.MatchResponse
+import com.quizstriker.match.dto.MatchStartResponse
 import com.quizstriker.match.service.MatchService
+import com.quizstriker.match.service.MatchStartService
 import com.quizstriker.player.controller.GuestSession
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
@@ -19,7 +21,11 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/matches")
-class MatchController(private val matches: MatchService, private val guestSession: GuestSession) {
+class MatchController(
+    private val matches: MatchService,
+    private val starting: MatchStartService,
+    private val guestSession: GuestSession,
+) {
     @GetMapping
     fun list(
         @RequestParam(required = false) maxPlayers: String?,
@@ -44,4 +50,8 @@ class MatchController(private val matches: MatchService, private val guestSessio
     fun leave(@PathVariable("matchId") matchId: Long, request: HttpServletRequest) {
         matches.leave(guestSession.requirePlayerId(request.getSession(false)), matchId)
     }
+
+    @PostMapping("/{matchId}/start")
+    fun start(@PathVariable("matchId") matchId: Long, request: HttpServletRequest): MatchStartResponse =
+        starting.start(guestSession.requirePlayerId(request.getSession(false)), matchId)
 }

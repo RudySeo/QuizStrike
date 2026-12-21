@@ -12,6 +12,10 @@ class MatchNotWaitingException(message: String = "Only a waiting match can be jo
 
 class MatchFullException : RuntimeException("Match is full.")
 
+class MatchNotFullException : RuntimeException("Match must be full before starting.")
+
+class MatchHostRequiredException : RuntimeException("Only the host can start the match.")
+
 class MatchParticipationRequiredException : RuntimeException("Player does not participate in this match.")
 
 class InsufficientQuizzesException(

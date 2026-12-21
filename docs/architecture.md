@@ -476,6 +476,12 @@ Domain 검증만으로 동시 요청의
 - WAITING 상태에서 퇴장할 때 MatchParticipant를 삭제한다. 방장 퇴장 시 남은 참가자의 createdAt, ID 오름차순으로 다음 방장을 선정하고 변경 감지로 Match의 방장을 변경한다. 마지막 참가자 퇴장 시 외래 키 삭제 순서를 보장하기 위해 참가자 삭제를 Flush한 뒤 Match를 삭제하며, 두 삭제는 같은 트랜잭션에서 처리한다.
 - 게임방 참가 상태를 변경하는 후속 기능도 Match 락을 먼저 획득하고, 필요한 경우 Player 락을 획득한 다음 참가 인원과 게임 상태를 검증한다.
 
+#### 게임 시작
+
+- 게임 시작은 Match의 PK 행에 PESSIMISTIC_WRITE 락을 획득한 뒤 방장, WAITING 상태와 정원 충족 여부를 검증한다.
+- 같은 트랜잭션에서 초기 MatchQuiz를 저장하고 Match의 상태를 RUNNING으로 변경한다. 출제 부족이나 저장 실패가 발생하면 전체 변경을 롤백한다.
+- 게임 시작 시각은 서버 Clock을 기준으로 UTC와 마이크로초 정밀도로 저장하며, 제출 마감은 시작 시각에 180초를 더해 계산한다.
+
 ### 9.3 Domain and Database Consistency
 
 Domain 중심 설계를 사용하더라도

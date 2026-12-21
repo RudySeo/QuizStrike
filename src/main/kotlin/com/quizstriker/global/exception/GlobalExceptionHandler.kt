@@ -2,8 +2,11 @@ package com.quizstriker.global.exception
 
 import com.quizstriker.match.exception.ActiveMatchParticipationException
 import com.quizstriker.match.exception.InvalidMatchSettingsException
+import com.quizstriker.match.exception.InsufficientQuizzesException
 import com.quizstriker.match.exception.MatchFullException
+import com.quizstriker.match.exception.MatchHostRequiredException
 import com.quizstriker.match.exception.MatchNotFoundException
+import com.quizstriker.match.exception.MatchNotFullException
 import com.quizstriker.match.exception.MatchNotWaitingException
 import com.quizstriker.match.exception.MatchParticipationRequiredException
 import com.quizstriker.player.exception.GuestSessionRequiredException
@@ -34,11 +37,17 @@ class GlobalExceptionHandler {
     @ExceptionHandler(
         ActiveMatchParticipationException::class,
         MatchFullException::class,
+        MatchNotFullException::class,
         MatchNotWaitingException::class,
         MatchParticipationRequiredException::class,
+        InsufficientQuizzesException::class,
     )
     fun matchConflict(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, requireNotNull(exception.message))
+
+    @ExceptionHandler(MatchHostRequiredException::class)
+    fun hostRequired(exception: MatchHostRequiredException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, requireNotNull(exception.message))
 
     @ExceptionHandler(MatchNotFoundException::class)
     fun matchNotFound(exception: MatchNotFoundException): ProblemDetail =

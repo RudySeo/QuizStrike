@@ -69,11 +69,17 @@ class Match(
         status = MatchStatus.RUNNING
     }
 
+    fun submissionDeadline(): LocalDateTime? = startedAt?.plusSeconds(DURATION_SECONDS)
+
     fun finish(endedAt: LocalDateTime) {
         check(status == MatchStatus.RUNNING) { "Only a running match can be finished." }
         val matchStartedAt = checkNotNull(startedAt)
         require(!endedAt.isBefore(matchStartedAt)) { "A match cannot finish before it started." }
         this.endedAt = endedAt
         status = MatchStatus.FINISHED
+    }
+
+    companion object {
+        const val DURATION_SECONDS = 180L
     }
 }
