@@ -88,10 +88,29 @@ class QuizPlayService(
             throw QuizSubmissionConflictException("This quiz is no longer available for answering.")
         }
         val correct = result.matchQuiz.quiz.matchesAnswer(answer)
-        if (!correct) {
+        if (correct) {
+            completeCorrectAnswer(result)
+        } else {
             result.recordWrongAnswer()
         }
         return result.toAnswerResponse(attemptNo, correct, replayed = false)
+    }
+
+    private fun completeCorrectAnswer(result: QuizResult) {
+        val matchQuiz = result.matchQuiz
+        val resultType = when (matchQuiz.status) {
+            MatchQuizStatus.OPEN -> {
+                val solvedAt = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS)
+                matchQuiz.markSolved(solvedAt)
+                QuizResultType.BEST
+            }
+            MatchQuizStatus.SOLVED -> QuizResultType.GOOD
+            MatchQuizStatus.UNSOLVED -> throw QuizSubmissionConflictException("This quiz is no longer available for answering.")
+        }
+        val baseScore = matchQuiz.quiz.difficulty.baseScore
+        val earnedScore = if (resultType == QuizResultType.BEST) baseScore * 2 else baseScore
+        result.recordSuccess(resultType, earnedScore)
+        result.matchParticipant.addScore(earnedScore)
     }
 
     private fun QuizResult.toAnswerResponse(attemptNo: Int, correct: Boolean, replayed: Boolean): QuizAnswerResponse =

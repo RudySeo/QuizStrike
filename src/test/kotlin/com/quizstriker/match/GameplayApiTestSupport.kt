@@ -29,6 +29,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicReference
 
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -147,6 +149,12 @@ abstract class GameplayApiTestSupport {
         return json(response)
     }
 
+    protected fun answerRequest(matchId: Long, resultId: Long, attemptNo: Int, answer: String): HttpRequest =
+        postRequest("/api/matches/$matchId/quiz-results/$resultId/answers", mapOf("attemptNo" to attemptNo, "answer" to answer))
+
+    protected fun answer(guest: Guest, matchId: Long, resultId: Long, attemptNo: Int = 1, answer: String = "세종대왕"): HttpResponse<String> =
+        send(guest.browser, answerRequest(matchId, resultId, attemptNo, answer))
+
     protected fun postRequest(path: String, body: Map<String, Any>? = null): HttpRequest {
         val builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port$path"))
             .timeout(Duration.ofSeconds(15))
@@ -196,12 +204,19 @@ class GameplayTestClockConfig {
 class GameplayTestClock : Clock() {
     @Volatile
     private var current: Instant = Instant.parse("2026-12-20T12:00:00Z")
+    private val nextRead = AtomicReference<CountDownLatch?>()
 
     fun set(value: Instant) {
         current = value
     }
 
-    override fun instant(): Instant = current
+    fun observeNextRead(): CountDownLatch = CountDownLatch(1).also { nextRead.set(it) }
+
+    override fun instant(): Instant {
+        val value = current
+        nextRead.getAndSet(null)?.countDown()
+        return value
+    }
 
     override fun getZone(): ZoneId = ZoneOffset.UTC
 

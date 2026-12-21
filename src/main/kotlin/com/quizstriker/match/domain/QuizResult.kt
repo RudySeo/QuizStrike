@@ -87,6 +87,14 @@ class QuizResult(matchQuiz: MatchQuiz, matchParticipant: MatchParticipant, start
         }
     }
 
+    fun recordSuccess(type: QuizResultType, score: Int) {
+        check(resultType == QuizResultType.SOLVING && wrongCount < MAX_ATTEMPTS) { "No answer attempts remain." }
+        require(type == QuizResultType.BEST || type == QuizResultType.GOOD) { "A successful result must be BEST or GOOD." }
+        require(score > 0) { "A successful result must earn points." }
+        resultType = type
+        earnedScore = score
+    }
+
     companion object {
         const val DURATION_SECONDS = 30L
         const val MAX_ATTEMPTS = 3
