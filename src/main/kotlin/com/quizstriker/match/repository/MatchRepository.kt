@@ -16,6 +16,11 @@ interface MatchRepository : JpaRepository<Match, Long> {
     @Query("select m from Match m where m.id = :id")
     fun findByIdForUpdate(@Param("id") id: Long): Match?
 
+    // 게임 상태는 보호하면서 같은 게임의 서로 다른 풀이 요청은 동시에 진행할 수 있다.
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select m from Match m where m.id = :id")
+    fun findByIdForShare(@Param("id") id: Long): Match?
+
     @Query(
         """
         select new com.quizstriker.match.dto.MatchListRow(

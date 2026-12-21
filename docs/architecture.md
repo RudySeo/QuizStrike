@@ -492,15 +492,16 @@ Domain 검증만으로 동시 요청의
 
 #### 문제 선택 및 풀이
 
-- 같은 게임의 문제 선택과 정답 제출은 Match PK 행의 PESSIMISTIC_WRITE 락으로 직렬화한다. 게임당 최대 8명의 짧은 상태 변경을 하나의 락으로 조정하여 문제 선택과 정답 확정의 순서를 일관되게 유지한다.
-- 문제 선택은 Match 락을 획득한 뒤 RUNNING 상태, 제출 마감, 참가자 여부, 최신 보드 위치 및 OPEN 상태를 검증한다.
+- 문제 선택과 정답 제출은 Match PK 행에 PESSIMISTIC_READ 락을 획득하고, 다음으로 요청자의 MatchParticipant 행에 PESSIMISTIC_WRITE 락을 획득한다. 같은 게임의 서로 다른 참가자와 문제를 병렬로 처리하며, 한 참가자의 풀이 시작, 오답 횟수 및 누적 점수 변경을 직렬화한다.
+- 문제 선택은 추가로 MatchQuiz PK 행에 PESSIMISTIC_READ 락을 획득한다. 필요한 락을 모두 획득한 뒤 RUNNING 상태, 제출 마감, 참가자 여부, 기존 풀이, 최신 보드 위치 및 OPEN 상태를 검증하고 QuizResult를 생성한다. 첫 정답의 조건부 UPDATE와 신규 선택이 같은 문제의 행 락을 통해 조정된다.
 - 기존 QuizResult와 SOLVING 결과의 존재 여부를 확인한 뒤 퀴즈당 하나, 참가자당 동시에 하나의 풀이만 생성한다. 기존의 유효한 SOLVING 풀이 재요청은 원래 시작 시각과 마감을 반환한다.
 - 답변 제출은 서버 Servlet Filter 진입 시각을 기록하고, Match 락을 기다린 이후에도 기록된 수신 시각으로 개인 풀이와 게임 제출 마감을 검증한다.
 - QuizResult별 시도 번호 1~3을 요청에 사용한다. 새로운 제출은 현재 제공된 다음 시도 번호를 사용하고, 재전송 시 동일 번호를 사용한다. 이미 처리된 번호는 wrongCount와 결과 상태로 식별하여 재채점이나 상태 변경 없이 현재 결과를 반환한다.
-- 공식 정답과 제출 답변은 공백을 제거하고 영문 대소문자를 정규화하여 비교한다. 오답 기록 및 WRONG_LIMIT 변경은 Match 락을 유지한 트랜잭션에서 처리한다.
-- 유효한 정답을 처리할 때 OPEN 상태의 MatchQuiz는 SOLVED로 변경하고 BEST를 지급한다. 이전에 선택하여 계속 풀이 중인 참가자가 SOLVED 상태의 출제 문제에 정답을 제출하면 GOOD을 지급한다. 기존 QuizResult에 연결된 MatchQuiz를 사용하여 보드 교체 이후에도 기존 도전의 결과를 처리할 수 있다.
-- BEST 또는 GOOD 확정, MatchQuiz 상태 변경 및 MatchParticipant 점수 증가를 하나의 트랜잭션에서 변경 감지로 처리한다. Match 락은 커밋까지 유지되므로 실패한 BEST 처리의 변경은 롤백되며 다음 유효한 처리에서 BEST를 다시 확정할 수 있다.
-- MatchQuiz의 OPEN 조건부 UPDATE는 최초 정답자를 결정하는 대안이다. 현재는 Match 락으로 문제 선택과 결과 확정의 순서 및 점수 변경을 함께 제어하며, 별도 조건부 UPDATE의 도입은 경합과 성능 측정 결과를 기준으로 검토한다.
+- 공식 정답과 제출 답변은 공백을 제거하고 영문 대소문자를 정규화하여 비교한다. 오답 기록 및 WRONG_LIMIT 변경은 Match와 MatchParticipant 락을 유지한 트랜잭션에서 처리한다.
+- 유효한 정답은 MatchQuiz PK 및 OPEN 상태를 조건으로 SOLVED 상태를 원자적으로 UPDATE한다. 변경된 행이 1개이면 BEST를 확정하고, 0개이면 Locking Read로 현재 상태를 확인하여 SOLVED 상태의 기존 도전자에게 GOOD을 지급한다.
+- 벌크 UPDATE 이후 해당 MatchQuiz Entity를 PESSIMISTIC_WRITE 락으로 refresh하여 REPEATABLE_READ의 기존 스냅샷 및 영속성 컨텍스트 상태 불일치를 해결한다. BEST 획득 시에는 조건부 UPDATE의 락 대기가 끝난 뒤 서버 Clock으로 solvedAt을 기록한다.
+- BEST 또는 GOOD 확정, MatchQuiz 상태와 해결 시각, MatchParticipant 점수 증가를 하나의 트랜잭션에서 처리한다. 실패한 BEST 처리의 변경은 전체 롤백되며 다음 유효한 처리에서 BEST를 다시 확정할 수 있다. 기존 QuizResult에 연결된 MatchQuiz를 사용하여 보드 교체 이후에도 기존 도전의 결과를 처리한다.
+- 게임 종료와 문제 교체 등 매치 전체 상태를 변경하는 이벤트는 Match에 PESSIMISTIC_WRITE 락을 획득하여 진행 중인 문제 선택 및 정답 처리와 조정한다.
 - 타임아웃 및 게임 종료에서는 마감 이전에 수신된 유효한 제출의 처리가 완료된 뒤 남은 SOLVING 결과를 확정해야 한다. 이 시간 기반 이벤트와 진행 중 요청의 조정은 Phase 5에서 구현한다.
 
 ### 9.3 Domain and Database Consistency

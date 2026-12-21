@@ -62,6 +62,12 @@ class MatchQuiz(match: Match, quiz: Quiz, boardPosition: Int) {
         status = MatchQuizStatus.SOLVED
     }
 
+    // 조건부 UPDATE가 성공한 시점의 서버 시간을 같은 트랜잭션에서 기록한다.
+    fun recordSolvedAt(solvedAt: LocalDateTime) {
+        check(status == MatchQuizStatus.SOLVED && this.solvedAt == null) { "Only a newly solved match quiz can record its solved time." }
+        this.solvedAt = solvedAt
+    }
+
     fun markUnsolved() {
         check(status == MatchQuizStatus.OPEN) { "Only an open match quiz can become unsolved." }
         status = MatchQuizStatus.UNSOLVED

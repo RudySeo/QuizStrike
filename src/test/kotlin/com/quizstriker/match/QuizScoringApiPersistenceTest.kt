@@ -13,10 +13,13 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.jdbc.core.ConnectionCallback
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import tools.jackson.databind.JsonNode
 import java.net.http.HttpResponse
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -150,6 +153,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
                 assertEquals("SOLVED", quizStatus(quiz))
                 pending = guest.browser.sendAsync(answerRequest(game.id, guestResult, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
                 assertThrows<TimeoutException> { pending.get(350, TimeUnit.MILLISECONDS) }
+                clock.set(initialTime.plusSeconds(4))
                 throw DataIntegrityViolationException("Injected failure after best and score changes")
             }
         }
@@ -161,7 +165,97 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
         assertEquals(0, jdbc.queryForObject("SELECT earned_score FROM quiz_results WHERE id = ?", Int::class.java, hostResult))
         assertEquals(6, score(game.id, guest.id))
         assertEquals(1, bestCount(quiz))
+        assertEquals(
+            LocalDateTime.ofInstant(initialTime.plusSeconds(4), ZoneOffset.UTC),
+            jdbc.queryForObject("SELECT solved_at FROM match_quizzes WHERE id = ?", LocalDateTime::class.java, quiz),
+        )
         assertEquals("GOOD", successfulAnswer(answer(game.host, game.id, hostResult)).get("resultType").asString())
+    }
+
+    @Test
+    fun `a waiting correct submission observes good after the conditional update commits`() {
+        val game = startGame()
+        val guest = game.guests.single()
+        val quiz = quizForDifficulty(game.id, QuizDifficulty.HARD)
+        val first = selectResult(game.host, game, quiz)
+        val second = selectResult(guest, game, quiz)
+
+        val pending = requireNotNull(TransactionTemplate(transactionManager).execute {
+            assertEquals(QuizResultType.BEST, quizPlay.submit(game.host.id, game.id, first, 1, "세종대왕", initialTime).resultType)
+            matches.flush()
+            val competing = guest.browser.sendAsync(answerRequest(game.id, second, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
+            assertThrows<TimeoutException> { competing.get(350, TimeUnit.MILLISECONDS) }
+            competing
+        })
+
+        assertEquals("GOOD", successfulAnswer(pending.get(20, TimeUnit.SECONDS)).get("resultType").asString())
+        assertEquals(1, bestCount(quiz))
+        assertEquals(6, score(game.id, game.host.id))
+        assertEquals(3, score(game.id, guest.id))
+    }
+
+    @Test
+    fun `different quizzes can commit independently in the same MySQL match`() {
+        val game = startGame()
+        val guest = game.guests.single()
+        val firstQuiz = quizForDifficulty(game.id, QuizDifficulty.EASY)
+        val secondQuiz = quizForDifficulty(game.id, QuizDifficulty.HARD)
+        val first = selectResult(game.host, game, firstQuiz)
+        val second = selectResult(guest, game, secondQuiz)
+        val mysql = jdbc.execute(ConnectionCallback { connection -> connection.metaData.databaseProductName == "MySQL" }) == true
+
+        val pending = requireNotNull(TransactionTemplate(transactionManager).execute {
+            assertEquals(QuizResultType.BEST, quizPlay.submit(game.host.id, game.id, first, 1, "세종대왕", initialTime).resultType)
+            val competing = guest.browser.sendAsync(answerRequest(game.id, second, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
+            // 실제 MySQL의 공유 락에서는 첫 커밋을 기다리지 않고 다른 문제를 처리할 수 있다.
+            if (mysql) {
+                assertEquals("BEST", successfulAnswer(competing.get(5, TimeUnit.SECONDS)).get("resultType").asString())
+            }
+            competing
+        })
+
+        assertEquals("BEST", successfulAnswer(pending.get(20, TimeUnit.SECONDS)).get("resultType").asString())
+        assertEquals(1, bestCount(firstQuiz))
+        assertEquals(1, bestCount(secondQuiz))
+        assertEquals(2, score(game.id, game.host.id))
+        assertEquals(6, score(game.id, guest.id))
+    }
+
+    @Test
+    fun `a completed selection remains eligible when the first correct update waits for it`() {
+        val game = startGame()
+        val guest = game.guests.single()
+        val quiz = quizIds(game.id).first()
+        val hostResult = selectResult(game.host, game, quiz)
+        val (guestResult, pending) = requireNotNull(TransactionTemplate(transactionManager).execute {
+            val selected = quizPlay.select(guest.id, game.id, quiz)
+            val submitting = game.host.browser.sendAsync(answerRequest(game.id, hostResult, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
+            assertThrows<TimeoutException> { submitting.get(350, TimeUnit.MILLISECONDS) }
+            selected.quizResultId to submitting
+        })
+        assertEquals("BEST", successfulAnswer(pending.get(20, TimeUnit.SECONDS)).get("resultType").asString())
+        assertEquals("GOOD", successfulAnswer(answer(guest, game.id, guestResult)).get("resultType").asString())
+        assertEquals(2, resultCount(game.id))
+    }
+
+    @Test
+    fun `the same player's next selection waits for its current answer to commit`() {
+        val game = startGame()
+        val (firstQuiz, secondQuiz) = quizIds(game.id)
+        val result = selectResult(game.host, game, firstQuiz)
+        val pending = requireNotNull(TransactionTemplate(transactionManager).execute {
+            assertEquals(QuizResultType.BEST, quizPlay.submit(game.host.id, game.id, result, 1, "세종대왕", initialTime).resultType)
+            val selecting = game.host.browser.sendAsync(selectionRequest(game.id, secondQuiz), HttpResponse.BodyHandlers.ofString())
+            assertThrows<TimeoutException> { selecting.get(350, TimeUnit.MILLISECONDS) }
+            selecting
+        })
+
+        assertEquals(200, pending.get(20, TimeUnit.SECONDS).statusCode())
+        assertEquals(2, resultCount(game.id))
+        assertEquals(1, jdbc.queryForObject(
+            "SELECT COUNT(*) FROM quiz_results WHERE match_participant_id = ? AND result_type = 'SOLVING'",
+            Int::class.java, participantId(game.id, game.host.id),
+        ))
     }
 
     @Test
