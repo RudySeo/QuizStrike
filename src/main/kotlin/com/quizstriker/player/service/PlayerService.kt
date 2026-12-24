@@ -20,6 +20,7 @@ class PlayerService(private val players: PlayerRepository, private val passwords
     // 계정이 없는 로그인 요청도 비밀번호 검증 비용을 한 번 지불하게 한다.
     private val dummyHash = passwords.encode(UUID.randomUUID().toString())
 
+    /** 닉네임을 정리하고 비밀번호 해시를 저장한 뒤 등록된 플레이어 정보를 반환한다. */
     @Transactional
     fun register(nickname: String, password: String): PlayerResponse {
         val trimmed = nickname.trim()
@@ -41,6 +42,7 @@ class PlayerService(private val players: PlayerRepository, private val passwords
         return saved.toResponse()
     }
 
+    /** 닉네임과 비밀번호를 검증하고 JWT 발급에 사용할 기존 플레이어 정보를 반환한다. */
     fun login(nickname: String, password: String): PlayerResponse {
         val player = players.findByNickname(nickname.trim())
         val passwordMatches = passwords.matches(password, player?.passwordHash ?: dummyHash)
@@ -50,6 +52,7 @@ class PlayerService(private val players: PlayerRepository, private val passwords
         return player.toResponse()
     }
 
+    /** 인증된 플레이어 ID로 현재 계정의 공개 정보를 조회한다. */
     @Transactional(readOnly = true)
     fun findCurrentPlayer(playerId: Long): PlayerResponse = players.findById(playerId)
         .orElseThrow { PlayerAuthenticationRequiredException() }

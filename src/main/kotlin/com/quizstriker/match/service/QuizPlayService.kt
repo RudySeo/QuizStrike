@@ -38,7 +38,9 @@ class QuizPlayService(
     private val entityManager: EntityManager,
 ) {
     /**
-     * @param playerId 게스트 세션에서 식별한 요청자
+     * 현재 보드에서 선택 가능한 문제의 풀이를 시작하거나, 같은 문제에서 진행 중인 풀이를 반환한다.
+     *
+     * @param playerId 인증된 JWT로 식별한 요청자
      * @param matchId 참가 중인 게임방 ID
      * @param matchQuizId 보드에서 선택한 출제 문제 ID
      */
@@ -82,7 +84,9 @@ class QuizPlayService(
     }
 
     /**
-     * @param playerId 게스트 세션에서 식별한 답변 제출자
+     * 제출자의 풀이를 채점하고, 같은 시도의 재전송으로 오답 횟수나 점수가 중복 반영되지 않게 한다.
+     *
+     * @param playerId 인증된 JWT로 식별한 답변 제출자
      * @param matchId 제출 대상 게임방 ID
      * @param resultId 제출자의 개별 풀이 ID
      * @param attemptNo 재전송을 구분하는 답변 시도 번호
@@ -129,6 +133,8 @@ class QuizPlayService(
     }
 
     /**
+     * BEST 또는 GOOD을 판정해 풀이 결과와 참가자 점수를 제출 트랜잭션에서 함께 반영한다.
+     *
      * @param result 유효한 정답을 제출한 개별 풀이
      * @param participant 비관적 락을 획득한 점수 반영 대상 참가자
      */

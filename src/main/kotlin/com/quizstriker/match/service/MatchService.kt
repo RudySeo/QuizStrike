@@ -24,6 +24,7 @@ class MatchService(
     private val matches: MatchRepository,
     private val participants: MatchParticipantRepository,
 ) {
+    /** 정원과 문제 수가 일치하는 대기방을 현재 참가 인원과 함께 조회한다. */
     @Transactional(readOnly = true)
     fun list(maxPlayers: MaxPlayers, quizCount: QuizCount): List<MatchResponse> =
         matches.findMatchList(maxPlayers, quizCount, MatchStatus.WAITING)
@@ -38,6 +39,7 @@ class MatchService(
                 )
             }
 
+    /** 활성 게임방에 참가 중이지 않은 플레이어의 방을 만들고 방장 참가 기록을 함께 저장한다. */
     @Transactional
     fun create(playerId: Long, maxPlayers: MaxPlayers, quizCount: QuizCount): MatchResponse {
         val host = players.findByIdForUpdate(playerId) ?: throw PlayerAuthenticationRequiredException()
@@ -49,6 +51,7 @@ class MatchService(
         return match.toResponse(1)
     }
 
+    /** 대기방의 정원과 다른 방 참가 여부를 확인한 뒤 입장시킨다. 같은 방의 재요청은 현재 상태를 반환한다. */
     @Transactional
     fun join(playerId: Long, matchId: Long): MatchResponse {
         // Lock the match before the player because host transfers also lock the new host through the FK.
@@ -72,6 +75,7 @@ class MatchService(
         return match.toResponse(participantCount + 1)
     }
 
+    /** 대기방에서 퇴장시킨다. 방장이 나가면 권한을 승계하고, 마지막 참가자가 나가면 방을 닫는다. */
     @Transactional
     fun leave(playerId: Long, matchId: Long) {
         val match = matches.findByIdForUpdate(matchId) ?: throw MatchNotFoundException()
@@ -87,6 +91,7 @@ class MatchService(
             return
         }
 
+        // 남은 참가자 중 입장 시각이 가장 빠른 사람을 선택하고, 시각이 같으면 참가 기록 ID로 순서를 정한다.
         val successor = participants.findFirstByMatch_IdAndPlayer_IdNotOrderByCreatedAtAscIdAsc(matchId, playerId)
         participants.delete(participant)
         if (successor != null) {
@@ -98,6 +103,7 @@ class MatchService(
         }
     }
 
+    /** 대기 중이거나 진행 중인 방에 이미 참가한 플레이어의 다른 방 참여를 막는다. */
     private fun requireNoActiveParticipation(playerId: Long) {
         if (participants.existsByPlayer_IdAndMatch_StatusIn(playerId, listOf(MatchStatus.WAITING, MatchStatus.RUNNING))) {
             throw ActiveMatchParticipationException()

@@ -24,6 +24,7 @@ class MatchStartService(
     private val matchQuizService: MatchQuizService,
     private val clock: Clock,
 ) {
+    /** 정원이 찬 대기방에서 방장의 시작 요청을 받아 초기 보드와 게임 시작 상태를 함께 저장한다. */
     @Transactional
     fun start(playerId: Long, matchId: Long): MatchStartResponse {
         val match = matches.findByIdForUpdate(matchId) ?: throw MatchNotFoundException()
@@ -38,6 +39,7 @@ class MatchStartService(
         }
 
         matchQuizzes.saveAll(matchQuizService.prepareInitialBoard(match))
+        // 초기 보드를 준비한 후의 서버 시각을 게임 제한 시간의 기준으로 삼는다.
         val startedAt = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS)
         match.start(startedAt)
         return MatchStartResponse(

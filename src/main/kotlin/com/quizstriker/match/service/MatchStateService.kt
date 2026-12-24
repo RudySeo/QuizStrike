@@ -27,6 +27,7 @@ class MatchStateService(
     private val results: QuizResultRepository,
     private val clock: Clock,
 ) {
+    /** 참가자에게 남은 시간, 참가자별 점수, 현재 보드와 본인의 풀이 상태를 제공한다. */
     @Transactional(readOnly = true)
     fun state(playerId: Long, matchId: Long): MatchStateResponse {
         val match = matches.findById(matchId).orElseThrow { MatchNotFoundException() }
@@ -40,6 +41,7 @@ class MatchStateService(
             MatchStatus.FINISHED -> 0L
         }
         val myResults = results.findResultSummaries(participant.id).associateBy { it.matchQuizId }
+        // SOLVING 상태라도 개인 풀이 제한 시간이 경과한 기록은 풀이 인원 집계에서 제외한다.
         val activeSince = LocalDateTime.ofInstant(now, ZoneOffset.UTC).minusSeconds(QuizResult.DURATION_SECONDS)
         val board = matchQuizzes.findBoardRows(matchId, QuizResultType.SOLVING, activeSince).map {
             MatchBoardCell(
