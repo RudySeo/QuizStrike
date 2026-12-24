@@ -15,10 +15,10 @@ import com.quizstriker.match.exception.QuizSelectionConflictException
 import com.quizstriker.match.exception.InvalidQuizSubmissionException
 import com.quizstriker.match.exception.QuizResultNotFoundException
 import com.quizstriker.match.exception.QuizSubmissionConflictException
-import com.quizstriker.player.exception.GuestSessionRequiredException
+import com.quizstriker.player.exception.PlayerAuthenticationRequiredException
 import com.quizstriker.player.exception.InvalidNicknameException
 import com.quizstriker.player.exception.NicknameAlreadyExistsException
-import com.quizstriker.player.exception.PlayerIdentityConflictException
+import com.quizstriker.player.exception.InvalidCredentialsException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -42,7 +42,7 @@ class GlobalExceptionHandler {
     fun invalidParameter(): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid request parameters.")
 
-    @ExceptionHandler(NicknameAlreadyExistsException::class, PlayerIdentityConflictException::class)
+    @ExceptionHandler(NicknameAlreadyExistsException::class)
     fun playerConflict(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, requireNotNull(exception.message))
 
@@ -68,7 +68,7 @@ class GlobalExceptionHandler {
     fun matchNotFound(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, requireNotNull(exception.message))
 
-    @ExceptionHandler(GuestSessionRequiredException::class)
-    fun guestSessionRequired(exception: GuestSessionRequiredException): ProblemDetail =
+    @ExceptionHandler(PlayerAuthenticationRequiredException::class, InvalidCredentialsException::class)
+    fun authenticationRequired(exception: RuntimeException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, requireNotNull(exception.message))
 }

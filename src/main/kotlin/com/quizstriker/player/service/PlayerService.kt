@@ -2,35 +2,31 @@ package com.quizstriker.player.service
 
 import com.quizstriker.player.domain.Player
 import com.quizstriker.player.dto.PlayerResponse
-import com.quizstriker.player.exception.GuestSessionRequiredException
+import com.quizstriker.player.exception.InvalidCredentialsException
 import com.quizstriker.player.exception.InvalidNicknameException
 import com.quizstriker.player.exception.NicknameAlreadyExistsException
-import com.quizstriker.player.exception.PlayerIdentityConflictException
+import com.quizstriker.player.exception.PlayerAuthenticationRequiredException
 import com.quizstriker.player.repository.PlayerRepository
 import org.hibernate.exception.ConstraintViolationException
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
 
 @Service
-class PlayerService(private val players: PlayerRepository) {
+class PlayerService(private val players: PlayerRepository, private val passwords: PasswordEncoder) {
+    // 계정이 없는 로그인 요청도 비밀번호 검증 비용을 한 번 지불하게 한다.
+    private val dummyHash = passwords.encode(UUID.randomUUID().toString())
+
     @Transactional
-    fun register(nickname: String, existingPlayerId: Long?): RegistrationResult {
-        val candidate = try {
-            Player(nickname.trim())
-        } catch (_: IllegalArgumentException) {
+    fun register(nickname: String, password: String): PlayerResponse {
+        val trimmed = nickname.trim()
+        if (trimmed.isEmpty() || trimmed.length > 50) {
             throw InvalidNicknameException()
         }
-
-        val existing = existingPlayerId?.let { players.findById(it).orElse(null) }
-        if (existing != null) {
-            if (existing.nickname != candidate.nickname) {
-                throw PlayerIdentityConflictException()
-            }
-            return RegistrationResult(existing.toResponse(), created = false)
-        }
-
+        val candidate = Player(trimmed, requireNotNull(passwords.encode(password)))
         val saved = try {
             players.saveAndFlush(candidate)
         } catch (exception: DataIntegrityViolationException) {
@@ -42,16 +38,22 @@ class PlayerService(private val players: PlayerRepository) {
             }
             throw exception
         }
+        return saved.toResponse()
+    }
 
-        return RegistrationResult(saved.toResponse(), created = true)
+    fun login(nickname: String, password: String): PlayerResponse {
+        val player = players.findByNickname(nickname.trim())
+        val passwordMatches = passwords.matches(password, player?.passwordHash ?: dummyHash)
+        if (!passwordMatches || player == null) {
+            throw InvalidCredentialsException()
+        }
+        return player.toResponse()
     }
 
     @Transactional(readOnly = true)
     fun findCurrentPlayer(playerId: Long): PlayerResponse = players.findById(playerId)
-        .orElseThrow { GuestSessionRequiredException() }
+        .orElseThrow { PlayerAuthenticationRequiredException() }
         .toResponse()
 
     private fun Player.toResponse() = PlayerResponse(requireNotNull(id), nickname)
 }
-
-data class RegistrationResult(val player: PlayerResponse, val created: Boolean)

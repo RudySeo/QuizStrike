@@ -1,5 +1,6 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.testPlayer
 import com.quizstriker.PersistenceTest
 import com.quizstriker.match.domain.Match
 import com.quizstriker.match.domain.MatchParticipant
@@ -8,7 +9,6 @@ import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchRepository
-import com.quizstriker.player.domain.Player
 import com.quizstriker.player.repository.PlayerRepository
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -28,7 +28,7 @@ class MatchPersistenceTest @Autowired constructor(
 ) {
     @Test
     fun `saves a waiting match with its host and participant`() {
-        val host = players.save(Player("방장"))
+        val host = players.save(testPlayer("방장"))
         val match = matches.save(Match(host, MaxPlayers.FOUR_4, QuizCount.TWENTY_FIVE_25))
         val participant = participants.saveAndFlush(MatchParticipant(match, host))
         entityManager.clear()
@@ -49,7 +49,7 @@ class MatchPersistenceTest @Autowired constructor(
 
     @Test
     fun `database rejects duplicate participants in one match`() {
-        val host = players.save(Player("같은 참가자"))
+        val host = players.save(testPlayer("같은 참가자"))
         val match = matches.save(Match(host, MaxPlayers.TWO_2, QuizCount.NINE_9))
         participants.saveAndFlush(MatchParticipant(match, host))
 

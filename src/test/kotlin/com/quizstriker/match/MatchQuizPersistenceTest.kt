@@ -1,5 +1,6 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.testPlayer
 import com.quizstriker.PersistenceTest
 import com.quizstriker.match.domain.Match
 import com.quizstriker.match.domain.MatchParticipant
@@ -13,7 +14,6 @@ import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchQuizRepository
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.repository.QuizResultRepository
-import com.quizstriker.player.domain.Player
 import com.quizstriker.player.repository.PlayerRepository
 import com.quizstriker.quiz.domain.Quiz
 import com.quizstriker.quiz.domain.QuizDifficulty
@@ -42,7 +42,7 @@ class MatchQuizPersistenceTest @Autowired constructor(
 
     @Test
     fun `loads the current quiz for a slot and preserves the previous attempt`() {
-        val host = players.save(Player("방장"))
+        val host = players.save(testPlayer("방장"))
         val match = matches.save(Match(host, MaxPlayers.TWO_2, QuizCount.NINE_9))
         val participant = participants.save(MatchParticipant(match, host))
         val original = saveMatchQuiz(match, "이전 문제", 1)
@@ -74,7 +74,7 @@ class MatchQuizPersistenceTest @Autowired constructor(
 
     @Test
     fun `database rejects a second appearance of the same quiz in a match`() {
-        val host = players.save(Player("방장"))
+        val host = players.save(testPlayer("방장"))
         val match = matches.save(Match(host, MaxPlayers.TWO_2, QuizCount.NINE_9))
         val original = saveMatchQuiz(match, "중복 출제 문제", 1)
 
@@ -85,7 +85,7 @@ class MatchQuizPersistenceTest @Autowired constructor(
 
     @Test
     fun `database rejects a second attempt by the same participant on the same match quiz`() {
-        val host = players.save(Player("방장"))
+        val host = players.save(testPlayer("방장"))
         val match = matches.save(Match(host, MaxPlayers.TWO_2, QuizCount.NINE_9))
         val participant = participants.save(MatchParticipant(match, host))
         val matchQuiz = saveMatchQuiz(match, "중복 풀이 문제", 1)
@@ -98,7 +98,7 @@ class MatchQuizPersistenceTest @Autowired constructor(
 
     @Test
     fun `database stores all six enum fields by their names`() {
-        val host = players.save(Player("방장"))
+        val host = players.save(testPlayer("방장"))
         val match = matches.save(Match(host, MaxPlayers.TWO_2, QuizCount.NINE_9))
         match.start(startedAt)
         val participant = participants.save(MatchParticipant(match, host))

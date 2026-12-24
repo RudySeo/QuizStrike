@@ -1,12 +1,12 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.testPlayer
 import com.quizstriker.PersistenceTest
 import com.quizstriker.match.domain.MatchParticipant
 import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.service.MatchService
-import com.quizstriker.player.domain.Player
 import com.quizstriker.player.repository.PlayerRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -39,7 +39,7 @@ class MatchParticipationRollbackPersistenceTest @Autowired constructor(
 
     @Test
     fun `a failure when saving the host participant rolls back the match insert`() {
-        val player = players.saveAndFlush(Player("rollback-${UUID.randomUUID()}"))
+        val player = players.saveAndFlush(testPlayer("rollback-${UUID.randomUUID()}"))
         val playerId = requireNotNull(player.id)
         val matcherFallback = mock(MatchParticipant::class.java)
 
@@ -65,8 +65,8 @@ class MatchParticipationRollbackPersistenceTest @Autowired constructor(
 
     @Test
     fun `a failure after inserting a joining participant rolls back the new participation`() {
-        val hostId = requireNotNull(players.saveAndFlush(Player("join-host-${UUID.randomUUID()}")).id)
-        val guestId = requireNotNull(players.saveAndFlush(Player("join-guest-${UUID.randomUUID()}")).id)
+        val hostId = requireNotNull(players.saveAndFlush(testPlayer("join-host-${UUID.randomUUID()}")).id)
+        val guestId = requireNotNull(players.saveAndFlush(testPlayer("join-guest-${UUID.randomUUID()}")).id)
         val matcherFallback = mock(MatchParticipant::class.java)
 
         try {

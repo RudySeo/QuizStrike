@@ -1,6 +1,6 @@
 package com.quizstriker
 
-import com.quizstriker.player.domain.Player
+import com.quizstriker.testing.testPlayer
 import com.quizstriker.player.repository.PlayerRepository
 import com.quizstriker.quiz.domain.Quiz
 import com.quizstriker.quiz.domain.QuizDifficulty
@@ -22,7 +22,7 @@ class PlayerQuizPersistenceTest @Autowired constructor(
 ) {
     @Test
     fun `saves and reloads a player with a generated ID`() {
-        val saved = players.saveAndFlush(Player("퀴즈 도전자"))
+        val saved = players.saveAndFlush(testPlayer("퀴즈 도전자"))
         entityManager.clear()
 
         val reloaded = players.getReferenceById(requireNotNull(saved.id))
@@ -33,10 +33,10 @@ class PlayerQuizPersistenceTest @Autowired constructor(
 
     @Test
     fun `database rejects duplicate nicknames`() {
-        players.saveAndFlush(Player("같은 닉네임"))
+        players.saveAndFlush(testPlayer("같은 닉네임"))
 
         assertThrows<DataIntegrityViolationException> {
-            players.saveAndFlush(Player("같은 닉네임"))
+            players.saveAndFlush(testPlayer("같은 닉네임"))
         }
     }
 

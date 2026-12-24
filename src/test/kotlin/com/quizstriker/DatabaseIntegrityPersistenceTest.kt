@@ -1,10 +1,10 @@
 package com.quizstriker
 
+import com.quizstriker.testing.testPlayer
 import com.quizstriker.match.domain.Match
 import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.repository.MatchRepository
-import com.quizstriker.player.domain.Player
 import com.quizstriker.player.repository.PlayerRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -26,7 +26,7 @@ class DatabaseIntegrityPersistenceTest @Autowired constructor(
     @Test
     fun `database schema matches the six entities and their constraints`() {
         val expectedColumns = mapOf(
-            "players" to setOf("id", "nickname"),
+            "players" to setOf("id", "nickname", "password_hash"),
             "quizzes" to setOf("id", "question", "answer", "difficulty"),
             "matches" to setOf(
                 "id", "host_player_id", "max_players", "quiz_count", "status", "started_at", "ended_at", "created_at",
@@ -127,16 +127,16 @@ class DatabaseIntegrityPersistenceTest @Autowired constructor(
 
     @Test
     fun `database rejects a duplicate primary key`() {
-        val player = players.saveAndFlush(Player("기존 플레이어"))
+        val player = players.saveAndFlush(testPlayer("기존 플레이어"))
 
         assertThrows<DataIntegrityViolationException> {
-            jdbc.update("INSERT INTO players (id, nickname) VALUES (?, ?)", requireNotNull(player.id), "새 플레이어")
+            jdbc.update("INSERT INTO players (id, nickname, password_hash) VALUES (?, ?, ?)", requireNotNull(player.id), "새 플레이어", player.passwordHash)
         }
     }
 
     @Test
     fun `database rejects a participant referencing a nonexistent player`() {
-        val host = players.save(Player("방장"))
+        val host = players.save(testPlayer("방장"))
         val match = matches.saveAndFlush(Match(host, MaxPlayers.TWO_2, QuizCount.NINE_9))
 
         assertThrows<DataIntegrityViolationException> {

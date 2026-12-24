@@ -1,5 +1,6 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.testPlayer
 import com.quizstriker.match.domain.Match
 import com.quizstriker.match.domain.MatchParticipant
 import com.quizstriker.match.domain.MatchStatus
@@ -35,7 +36,6 @@ import java.util.UUID
         "spring.datasource.driver-class-name=",
         "spring.jpa.hibernate.ddl-auto=update",
         "server.address=127.0.0.1",
-        "server.servlet.session.cookie.secure=false",
     ],
 )
 class MatchListApiPersistenceTest @Autowired constructor(
@@ -67,7 +67,7 @@ class MatchListApiPersistenceTest @Autowired constructor(
     }
 
     @Test
-    fun `each of the twelve configurations returns only its waiting matches without a guest session`() {
+    fun `each of the twelve configurations returns only its waiting matches without authentication`() {
         val waiting = MaxPlayers.entries.flatMap { capacity ->
             QuizCount.entries.map { count -> createMatch(capacity, count) }
         }
@@ -153,7 +153,7 @@ class MatchListApiPersistenceTest @Autowired constructor(
         return MatchResponse(matchId, requireNotNull(host.id), capacity, count, status, participantCount)
     }
 
-    private fun createPlayer(): Player = players.save(Player(prefix + playerSequence++))
+    private fun createPlayer(): Player = players.save(testPlayer(prefix + playerSequence++))
 
     private fun assertList(maxPlayers: MaxPlayers, quizCount: QuizCount, expected: List<MatchResponse>) {
         val response = get("maxPlayers=$maxPlayers&quizCount=$quizCount")

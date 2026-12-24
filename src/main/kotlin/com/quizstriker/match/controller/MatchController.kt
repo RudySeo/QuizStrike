@@ -9,8 +9,7 @@ import com.quizstriker.match.dto.MatchStateResponse
 import com.quizstriker.match.service.MatchService
 import com.quizstriker.match.service.MatchStartService
 import com.quizstriker.match.service.MatchStateService
-import com.quizstriker.player.controller.GuestSession
-import jakarta.servlet.http.HttpServletRequest
+import com.quizstriker.player.controller.CurrentPlayerId
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.GetMapping
@@ -28,7 +27,6 @@ class MatchController(
     private val matches: MatchService,
     private val starting: MatchStartService,
     private val states: MatchStateService,
-    private val guestSession: GuestSession,
 ) {
     @GetMapping
     fun list(
@@ -38,28 +36,28 @@ class MatchController(
 
     @PostMapping(consumes = [MediaType.APPLICATION_JSON_VALUE])
     @ResponseStatus(HttpStatus.CREATED)
-    fun create(@RequestBody body: CreateMatchRequest, request: HttpServletRequest): MatchResponse =
+    fun create(@RequestBody body: CreateMatchRequest, @CurrentPlayerId playerId: Long): MatchResponse =
         matches.create(
-            guestSession.requirePlayerId(request.getSession(false)),
+            playerId,
             body.maxPlayers,
             body.quizCount,
         )
 
     @PostMapping("/{matchId}/join")
-    fun join(@PathVariable("matchId") matchId: Long, request: HttpServletRequest): MatchResponse =
-        matches.join(guestSession.requirePlayerId(request.getSession(false)), matchId)
+    fun join(@PathVariable("matchId") matchId: Long, @CurrentPlayerId playerId: Long): MatchResponse =
+        matches.join(playerId, matchId)
 
     @PostMapping("/{matchId}/leave")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    fun leave(@PathVariable("matchId") matchId: Long, request: HttpServletRequest) {
-        matches.leave(guestSession.requirePlayerId(request.getSession(false)), matchId)
+    fun leave(@PathVariable("matchId") matchId: Long, @CurrentPlayerId playerId: Long) {
+        matches.leave(playerId, matchId)
     }
 
     @PostMapping("/{matchId}/start")
-    fun start(@PathVariable("matchId") matchId: Long, request: HttpServletRequest): MatchStartResponse =
-        starting.start(guestSession.requirePlayerId(request.getSession(false)), matchId)
+    fun start(@PathVariable("matchId") matchId: Long, @CurrentPlayerId playerId: Long): MatchStartResponse =
+        starting.start(playerId, matchId)
 
     @GetMapping("/{matchId}/state")
-    fun state(@PathVariable("matchId") matchId: Long, request: HttpServletRequest): MatchStateResponse =
-        states.state(guestSession.requirePlayerId(request.getSession(false)), matchId)
+    fun state(@PathVariable("matchId") matchId: Long, @CurrentPlayerId playerId: Long): MatchStateResponse =
+        states.state(playerId, matchId)
 }

@@ -58,6 +58,24 @@ class MatchStateApiPersistenceTest : GameplayApiTestSupport() {
     }
 
     @Test
+    fun `logging in again restores the same score and ongoing attempt`() {
+        val game = startGame()
+        val quizId = quizIds(game.id).first()
+        jdbc.update("UPDATE match_participants SET score = 6 WHERE match_id = ? AND player_id = ?", game.id, game.host.id)
+        val selected = selectQuiz(game.host, game.id, quizId)
+        clock.set(initialTime.plusSeconds(10))
+
+        val reconnected = reconnect(game.host)
+        val gameState = state(reconnected, game.id)
+        val participant = gameState.get("participants").first { it.get("playerId").asLong() == game.host.id }
+        assertEquals(6, participant.get("score").asInt())
+        assertEquals(170000L, gameState.get("remainingMillis").asLong())
+        val resumed = selectQuiz(reconnected, game.id, quizId)
+        assertEquals(selected.get("quizResultId"), resumed.get("quizResultId"))
+        assertEquals(selected.get("expiresAt"), resumed.get("expiresAt"))
+    }
+
+    @Test
     fun `the latest issuance occupies each board position`() {
         val game = startGame()
         val original = quizIds(game.id).first()

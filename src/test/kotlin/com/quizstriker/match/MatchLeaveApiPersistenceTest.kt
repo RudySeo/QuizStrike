@@ -1,5 +1,8 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.TEST_PASSWORD
+import com.quizstriker.testing.sendWithCsrf
+import com.quizstriker.testing.sendWithCsrfAsync
 import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.dto.CreateMatchRequest
@@ -42,7 +45,6 @@ import java.util.concurrent.TimeoutException
         "spring.datasource.driver-class-name=",
         "spring.jpa.hibernate.ddl-auto=update",
         "server.address=127.0.0.1",
-        "server.servlet.session.cookie.secure=false",
     ],
 )
 class MatchLeaveApiPersistenceTest @Autowired constructor(
@@ -156,7 +158,7 @@ class MatchLeaveApiPersistenceTest @Autowired constructor(
 
         val pending = requireNotNull(transactions.execute {
             requireNotNull(matches.findByIdForUpdate(matchId))
-            val competing = successor.browser.sendAsync(leaveRequest(matchId), HttpResponse.BodyHandlers.ofString())
+            val competing = successor.browser.sendWithCsrfAsync(leaveRequest(matchId))
             assertThrows<TimeoutException> { competing.get(350, TimeUnit.MILLISECONDS) }
             matchService.leave(host.id, matchId)
             competing
@@ -176,7 +178,7 @@ class MatchLeaveApiPersistenceTest @Autowired constructor(
 
         val pending = requireNotNull(transactions.execute {
             requireNotNull(matches.findByIdForUpdate(matchId))
-            val competing = successor.browser.sendAsync(joinRequest(matchId), HttpResponse.BodyHandlers.ofString())
+            val competing = successor.browser.sendWithCsrfAsync(joinRequest(matchId))
             assertThrows<TimeoutException> { competing.get(350, TimeUnit.MILLISECONDS) }
             matchService.leave(host.id, matchId)
             competing
@@ -194,8 +196,8 @@ class MatchLeaveApiPersistenceTest @Autowired constructor(
         val host = register("host")
         val guest = register("guest")
         val matchId = create(host)
-        val leaving = host.browser.sendAsync(leaveRequest(matchId), HttpResponse.BodyHandlers.ofString())
-        val joining = guest.browser.sendAsync(joinRequest(matchId), HttpResponse.BodyHandlers.ofString())
+        val leaving = host.browser.sendWithCsrfAsync(leaveRequest(matchId))
+        val joining = guest.browser.sendWithCsrfAsync(joinRequest(matchId))
 
         assertEquals(204, leaving.get(20, TimeUnit.SECONDS).statusCode())
         val joinStatus = joining.get(20, TimeUnit.SECONDS).statusCode()
@@ -218,8 +220,8 @@ class MatchLeaveApiPersistenceTest @Autowired constructor(
         val joining = register("joining")
         val matchId = create(host)
         join(departing, matchId)
-        val leave = departing.browser.sendAsync(leaveRequest(matchId), HttpResponse.BodyHandlers.ofString())
-        val join = joining.browser.sendAsync(joinRequest(matchId), HttpResponse.BodyHandlers.ofString())
+        val leave = departing.browser.sendWithCsrfAsync(leaveRequest(matchId))
+        val join = joining.browser.sendWithCsrfAsync(joinRequest(matchId))
 
         assertEquals(204, leave.get(20, TimeUnit.SECONDS).statusCode())
         val joinStatus = join.get(20, TimeUnit.SECONDS).statusCode()
@@ -246,7 +248,7 @@ class MatchLeaveApiPersistenceTest @Autowired constructor(
             val match = requireNotNull(matches.findByIdForUpdate(matchId))
             assertEquals(match.maxPlayers.count.toLong(), participants.countByMatch_Id(matchId))
             match.start(startedAt)
-            val leaving = guest.browser.sendAsync(leaveRequest(matchId), HttpResponse.BodyHandlers.ofString())
+            val leaving = guest.browser.sendWithCsrfAsync(leaveRequest(matchId))
             assertThrows<TimeoutException> { leaving.get(350, TimeUnit.MILLISECONDS) }
             leaving
         })
@@ -338,7 +340,7 @@ class MatchLeaveApiPersistenceTest @Autowired constructor(
 
     private fun register(suffix: String): Guest {
         val browser = browser()
-        val request = post("/api/players", mapper.writeValueAsString(mapOf("nickname" to prefix + suffix)))
+        val request = post("/api/players", mapper.writeValueAsString(mapOf("nickname" to prefix + suffix, "password" to TEST_PASSWORD)))
         val response = send(browser, request)
         assertEquals(201, response.statusCode())
         return Guest(browser, json(response).get("id").asLong())
@@ -375,7 +377,7 @@ class MatchLeaveApiPersistenceTest @Autowired constructor(
         .build()
 
     private fun send(browser: HttpClient, request: HttpRequest): HttpResponse<String> =
-        browser.send(request, HttpResponse.BodyHandlers.ofString())
+        browser.sendWithCsrf(request)
 
     private fun json(response: HttpResponse<String>): JsonNode = mapper.readTree(response.body())
 

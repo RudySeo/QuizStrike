@@ -1,5 +1,7 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.TEST_PASSWORD
+import com.quizstriker.testing.sendWithCsrf
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.quiz.domain.Quiz
@@ -42,7 +44,6 @@ import java.util.concurrent.atomic.AtomicReference
         "spring.datasource.driver-class-name=",
         "spring.jpa.hibernate.ddl-auto=update",
         "server.address=127.0.0.1",
-        "server.servlet.session.cookie.secure=false",
     ],
 )
 @Import(GameplayTestClockConfig::class)
@@ -87,7 +88,7 @@ abstract class GameplayApiTestSupport {
         jdbc.update("DELETE FROM players WHERE nickname LIKE ?", "$prefix%")
     }
 
-    protected data class Guest(val browser: HttpClient, val id: Long)
+    protected data class Guest(val browser: HttpClient, val id: Long, val nickname: String)
 
     protected data class Game(val id: Long, val host: Guest, val guests: List<Guest>)
 
@@ -99,9 +100,19 @@ abstract class GameplayApiTestSupport {
 
     protected fun register(): Guest {
         val browser = browser()
-        val response = send(browser, postRequest("/api/players", mapOf("nickname" to prefix + playerSequence++)))
+        val response = send(browser, postRequest("/api/players", mapOf("nickname" to prefix + playerSequence++, "password" to TEST_PASSWORD)))
         assertEquals(201, response.statusCode())
-        return Guest(browser, json(response).get("id").asLong())
+        val identity = json(response)
+        return Guest(browser, identity.get("id").asLong(), identity.get("nickname").asString())
+    }
+
+    protected fun reconnect(guest: Guest): Guest {
+        val browser = browser()
+        val credentials = mapOf("nickname" to guest.nickname, "password" to TEST_PASSWORD)
+        val response = send(browser, postRequest("/api/players/login", credentials))
+        assertEquals(200, response.statusCode())
+        assertEquals(guest.id, json(response).get("id").asLong())
+        return guest.copy(browser = browser)
     }
 
     protected fun createMatch(host: Guest, capacity: Int = 2, quizCount: Int = 9): Long {
@@ -173,7 +184,7 @@ abstract class GameplayApiTestSupport {
         send(guest.browser, postRequest(path, body))
 
     protected fun send(browser: HttpClient, request: HttpRequest): HttpResponse<String> =
-        browser.send(request, HttpResponse.BodyHandlers.ofString())
+        browser.sendWithCsrf(request)
 
     protected fun json(response: HttpResponse<String>): JsonNode = mapper.readTree(response.body())
 

@@ -5,8 +5,7 @@ import com.quizstriker.match.dto.QuizAnswerRequest
 import com.quizstriker.match.dto.QuizAnswerResponse
 import com.quizstriker.match.dto.QuizSelectionResponse
 import com.quizstriker.match.service.QuizPlayService
-import com.quizstriker.player.controller.GuestSession
-import jakarta.servlet.http.HttpServletRequest
+import com.quizstriker.player.controller.CurrentPlayerId
 import jakarta.validation.Valid
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.PathVariable
@@ -19,13 +18,13 @@ import java.time.Instant
 
 @RestController
 @RequestMapping("/api/matches/{matchId}")
-class QuizPlayController(private val quizPlay: QuizPlayService, private val guestSession: GuestSession) {
+class QuizPlayController(private val quizPlay: QuizPlayService) {
     @PostMapping("/quizzes/{matchQuizId}/select")
     fun select(
         @PathVariable("matchId") matchId: Long,
         @PathVariable("matchQuizId") matchQuizId: Long,
-        request: HttpServletRequest,
-    ): QuizSelectionResponse = quizPlay.select(guestSession.requirePlayerId(request.getSession(false)), matchId, matchQuizId)
+        @CurrentPlayerId playerId: Long,
+    ): QuizSelectionResponse = quizPlay.select(playerId, matchId, matchQuizId)
 
     @PostMapping("/quiz-results/{quizResultId}/answers", consumes = [MediaType.APPLICATION_JSON_VALUE])
     fun submit(
@@ -33,9 +32,9 @@ class QuizPlayController(private val quizPlay: QuizPlayService, private val gues
         @PathVariable("quizResultId") quizResultId: Long,
         @Valid @RequestBody body: QuizAnswerRequest,
         @RequestAttribute(RequestReceivedAtFilter.RECEIVED_AT_ATTRIBUTE) receivedAt: Instant,
-        request: HttpServletRequest,
+        @CurrentPlayerId playerId: Long,
     ): QuizAnswerResponse = quizPlay.submit(
-        guestSession.requirePlayerId(request.getSession(false)),
+        playerId,
         matchId,
         quizResultId,
         body.attemptNo,

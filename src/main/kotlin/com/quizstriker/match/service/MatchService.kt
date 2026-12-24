@@ -13,7 +13,7 @@ import com.quizstriker.match.exception.MatchNotWaitingException
 import com.quizstriker.match.exception.MatchParticipationRequiredException
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchRepository
-import com.quizstriker.player.exception.GuestSessionRequiredException
+import com.quizstriker.player.exception.PlayerAuthenticationRequiredException
 import com.quizstriker.player.repository.PlayerRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -40,7 +40,7 @@ class MatchService(
 
     @Transactional
     fun create(playerId: Long, maxPlayers: MaxPlayers, quizCount: QuizCount): MatchResponse {
-        val host = players.findByIdForUpdate(playerId) ?: throw GuestSessionRequiredException()
+        val host = players.findByIdForUpdate(playerId) ?: throw PlayerAuthenticationRequiredException()
         requireNoActiveParticipation(playerId)
 
         val match = matches.save(Match(host, maxPlayers, quizCount))
@@ -53,7 +53,7 @@ class MatchService(
     fun join(playerId: Long, matchId: Long): MatchResponse {
         // Lock the match before the player because host transfers also lock the new host through the FK.
         val match = matches.findByIdForUpdate(matchId) ?: throw MatchNotFoundException()
-        val player = players.findByIdForUpdate(playerId) ?: throw GuestSessionRequiredException()
+        val player = players.findByIdForUpdate(playerId) ?: throw PlayerAuthenticationRequiredException()
         if (match.status != MatchStatus.WAITING) {
             throw MatchNotWaitingException()
         }
@@ -75,7 +75,7 @@ class MatchService(
     @Transactional
     fun leave(playerId: Long, matchId: Long) {
         val match = matches.findByIdForUpdate(matchId) ?: throw MatchNotFoundException()
-        players.findByIdForUpdate(playerId) ?: throw GuestSessionRequiredException()
+        players.findByIdForUpdate(playerId) ?: throw PlayerAuthenticationRequiredException()
         if (match.status != MatchStatus.WAITING) {
             throw MatchNotWaitingException("Only a waiting match can be left.")
         }

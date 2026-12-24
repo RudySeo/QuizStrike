@@ -1,5 +1,6 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.sendWithCsrfAsync
 import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.service.QuizPlayService
@@ -36,7 +37,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
         val players = listOf(game.host) + game.guests
         val selections = players.map { selectResult(it, game, quiz) }
         val requests = players.zip(selections).map { (player, result) ->
-            player.browser.sendAsync(answerRequest(game.id, result, 1, " 세종 대왕 "), HttpResponse.BodyHandlers.ofString())
+            player.browser.sendWithCsrfAsync(answerRequest(game.id, result, 1, " 세종 대왕 "))
         }
         val responses = requests.map { successfulAnswer(it.get(20, TimeUnit.SECONDS)) }
 
@@ -102,7 +103,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
         val quiz = quizForDifficulty(game.id, QuizDifficulty.EASY)
         val result = selectResult(game.host, game, quiz)
         val requests = List(2) {
-            game.host.browser.sendAsync(answerRequest(game.id, result, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
+            game.host.browser.sendWithCsrfAsync(answerRequest(game.id, result, 1, "세종대왕"))
         }
         val responses = requests.map { successfulAnswer(it.get(20, TimeUnit.SECONDS)) }
         assertEquals(1, responses.count { it.get("replayed").asBoolean() })
@@ -151,7 +152,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
                 matches.flush()
                 assertEquals(6, score(game.id, game.host.id))
                 assertEquals("SOLVED", quizStatus(quiz))
-                pending = guest.browser.sendAsync(answerRequest(game.id, guestResult, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
+                pending = guest.browser.sendWithCsrfAsync(answerRequest(game.id, guestResult, 1, "세종대왕"))
                 assertThrows<TimeoutException> { pending.get(350, TimeUnit.MILLISECONDS) }
                 clock.set(initialTime.plusSeconds(4))
                 throw DataIntegrityViolationException("Injected failure after best and score changes")
@@ -183,7 +184,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
         val pending = requireNotNull(TransactionTemplate(transactionManager).execute {
             assertEquals(QuizResultType.BEST, quizPlay.submit(game.host.id, game.id, first, 1, "세종대왕", initialTime).resultType)
             matches.flush()
-            val competing = guest.browser.sendAsync(answerRequest(game.id, second, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
+            val competing = guest.browser.sendWithCsrfAsync(answerRequest(game.id, second, 1, "세종대왕"))
             assertThrows<TimeoutException> { competing.get(350, TimeUnit.MILLISECONDS) }
             competing
         })
@@ -206,7 +207,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
 
         val pending = requireNotNull(TransactionTemplate(transactionManager).execute {
             assertEquals(QuizResultType.BEST, quizPlay.submit(game.host.id, game.id, first, 1, "세종대왕", initialTime).resultType)
-            val competing = guest.browser.sendAsync(answerRequest(game.id, second, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
+            val competing = guest.browser.sendWithCsrfAsync(answerRequest(game.id, second, 1, "세종대왕"))
             // 실제 MySQL의 공유 락에서는 첫 커밋을 기다리지 않고 다른 문제를 처리할 수 있다.
             if (mysql) {
                 assertEquals("BEST", successfulAnswer(competing.get(5, TimeUnit.SECONDS)).get("resultType").asString())
@@ -229,7 +230,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
         val hostResult = selectResult(game.host, game, quiz)
         val (guestResult, pending) = requireNotNull(TransactionTemplate(transactionManager).execute {
             val selected = quizPlay.select(guest.id, game.id, quiz)
-            val submitting = game.host.browser.sendAsync(answerRequest(game.id, hostResult, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
+            val submitting = game.host.browser.sendWithCsrfAsync(answerRequest(game.id, hostResult, 1, "세종대왕"))
             assertThrows<TimeoutException> { submitting.get(350, TimeUnit.MILLISECONDS) }
             selected.quizResultId to submitting
         })
@@ -245,7 +246,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
         val result = selectResult(game.host, game, firstQuiz)
         val pending = requireNotNull(TransactionTemplate(transactionManager).execute {
             assertEquals(QuizResultType.BEST, quizPlay.submit(game.host.id, game.id, result, 1, "세종대왕", initialTime).resultType)
-            val selecting = game.host.browser.sendAsync(selectionRequest(game.id, secondQuiz), HttpResponse.BodyHandlers.ofString())
+            val selecting = game.host.browser.sendWithCsrfAsync(selectionRequest(game.id, secondQuiz))
             assertThrows<TimeoutException> { selecting.get(350, TimeUnit.MILLISECONDS) }
             selecting
         })
@@ -267,7 +268,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
 
         val pending = requireNotNull(TransactionTemplate(transactionManager).execute {
             assertEquals(QuizResultType.BEST, quizPlay.submit(game.host.id, game.id, result, 1, "세종대왕", initialTime).resultType)
-            val selecting = guest.browser.sendAsync(selectionRequest(game.id, quiz), HttpResponse.BodyHandlers.ofString())
+            val selecting = guest.browser.sendWithCsrfAsync(selectionRequest(game.id, quiz))
             assertThrows<TimeoutException> { selecting.get(350, TimeUnit.MILLISECONDS) }
             selecting
         })
@@ -293,7 +294,7 @@ class QuizScoringApiPersistenceTest @Autowired constructor(
         val pending = requireNotNull(TransactionTemplate(transactionManager).execute {
             requireNotNull(matches.findByIdForUpdate(game.id))
             val received = clock.observeNextRead()
-            val request = game.host.browser.sendAsync(answerRequest(game.id, first, 1, "세종대왕"), HttpResponse.BodyHandlers.ofString())
+            val request = game.host.browser.sendWithCsrfAsync(answerRequest(game.id, first, 1, "세종대왕"))
             assertTrue(received.await(5, TimeUnit.SECONDS))
             assertThrows<TimeoutException> { request.get(350, TimeUnit.MILLISECONDS) }
             clock.set(deadline.plusMillis(1))

@@ -1,6 +1,6 @@
 package com.quizstriker.match.domain
 
-import com.quizstriker.player.domain.Player
+import com.quizstriker.testing.testPlayer
 import com.quizstriker.quiz.domain.Quiz
 import com.quizstriker.quiz.domain.QuizDifficulty
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -9,7 +9,7 @@ import org.junit.jupiter.api.assertThrows
 import java.time.LocalDateTime
 
 class QuizResultTest {
-    private val player = Player("참가자")
+    private val player = testPlayer("참가자")
     private val match = Match(player, MaxPlayers.TWO_2, QuizCount.NINE_9)
     private val matchQuiz = MatchQuiz(match, Quiz("문제", "정답", QuizDifficulty.EASY), 1)
     private val startedAt = LocalDateTime.of(2026, 12, 15, 12, 0)

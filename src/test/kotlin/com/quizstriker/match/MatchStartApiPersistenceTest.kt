@@ -1,5 +1,6 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.sendWithCsrfAsync
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.service.MatchStartService
@@ -88,8 +89,8 @@ class MatchStartApiPersistenceTest @Autowired constructor(
         seedQuizzes()
         val game = fullMatch()
         val request = postRequest("/api/matches/${game.id}/start")
-        val first = game.host.browser.sendAsync(request, java.net.http.HttpResponse.BodyHandlers.ofString())
-        val second = game.host.browser.sendAsync(request, java.net.http.HttpResponse.BodyHandlers.ofString())
+        val first = game.host.browser.sendWithCsrfAsync(request)
+        val second = game.host.browser.sendWithCsrfAsync(request)
         assertEquals(listOf(200, 409), listOf(first, second).map { it.get(20, TimeUnit.SECONDS).statusCode() }.sorted())
         assertEquals(9, boardCount(game.id))
     }
@@ -98,8 +99,8 @@ class MatchStartApiPersistenceTest @Autowired constructor(
     fun `concurrent start and departure either start a full match or leave it waiting`() {
         seedQuizzes()
         val game = fullMatch()
-        val starting = game.host.browser.sendAsync(postRequest("/api/matches/${game.id}/start"), java.net.http.HttpResponse.BodyHandlers.ofString())
-        val leaving = game.guests.single().browser.sendAsync(postRequest("/api/matches/${game.id}/leave"), java.net.http.HttpResponse.BodyHandlers.ofString())
+        val starting = game.host.browser.sendWithCsrfAsync(postRequest("/api/matches/${game.id}/start"))
+        val leaving = game.guests.single().browser.sendWithCsrfAsync(postRequest("/api/matches/${game.id}/leave"))
         val startStatus = starting.get(20, TimeUnit.SECONDS).statusCode()
         val leaveStatus = leaving.get(20, TimeUnit.SECONDS).statusCode()
         if (startStatus == 200) {

@@ -1,5 +1,6 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.sendWithCsrfAsync
 import com.quizstriker.match.repository.MatchQuizRepository
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.quiz.domain.QuizDifficulty
@@ -43,7 +44,7 @@ class QuizSelectionApiPersistenceTest @Autowired constructor(
         val game = startGame(4)
         val quiz = quizIds(game.id).first()
         val all = listOf(game.host) + game.guests
-        val pending = all.map { it.browser.sendAsync(selectionRequest(game.id, quiz), HttpResponse.BodyHandlers.ofString()) }
+        val pending = all.map { it.browser.sendWithCsrfAsync(selectionRequest(game.id, quiz)) }
         val responses = pending.map { it.get(20, TimeUnit.SECONDS) }
         assertEquals(List(4) { 200 }, responses.map { it.statusCode() })
         assertEquals(4, responses.map { json(it).get("quizResultId").asLong() }.toSet().size)
@@ -54,7 +55,7 @@ class QuizSelectionApiPersistenceTest @Autowired constructor(
     fun `one player selecting two different problems simultaneously creates only one result`() {
         val game = startGame()
         val pending = quizIds(game.id).take(2).map {
-            game.host.browser.sendAsync(selectionRequest(game.id, it), HttpResponse.BodyHandlers.ofString())
+            game.host.browser.sendWithCsrfAsync(selectionRequest(game.id, it))
         }
         assertEquals(listOf(200, 409), pending.map { it.get(20, TimeUnit.SECONDS).statusCode() }.sorted())
         assertEquals(1, resultCount(game.id))
@@ -105,7 +106,7 @@ class QuizSelectionApiPersistenceTest @Autowired constructor(
             requireNotNull(matches.findByIdForUpdate(game.id))
             val matchQuiz = matchQuizzes.findById(quiz).orElseThrow()
             matchQuiz.markSolved(LocalDateTime.ofInstant(initialTime, ZoneOffset.UTC))
-            val selecting = guest.browser.sendAsync(selectionRequest(game.id, quiz), HttpResponse.BodyHandlers.ofString())
+            val selecting = guest.browser.sendWithCsrfAsync(selectionRequest(game.id, quiz))
             assertThrows<TimeoutException> { selecting.get(350, TimeUnit.MILLISECONDS) }
             selecting
         })

@@ -1,5 +1,6 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.testPlayer
 import com.quizstriker.PersistenceTest
 import com.quizstriker.match.domain.Match
 import com.quizstriker.match.domain.MatchParticipant
@@ -11,7 +12,6 @@ import com.quizstriker.match.exception.InsufficientQuizzesException
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.service.MatchQuizService
-import com.quizstriker.player.domain.Player
 import com.quizstriker.player.repository.PlayerRepository
 import com.quizstriker.quiz.domain.Quiz
 import com.quizstriker.quiz.domain.QuizDifficulty
@@ -106,7 +106,7 @@ class MatchQuizPreparationPersistenceTest @Autowired constructor(
     }
 
     private fun createMatch(quizCount: QuizCount): Match {
-        val host = players.save(Player("quiz-board-${UUID.randomUUID()}"))
+        val host = players.save(testPlayer("quiz-board-${UUID.randomUUID()}"))
         val match = matches.save(Match(host, MaxPlayers.TWO_2, quizCount))
         participants.save(MatchParticipant(match, host))
         return match

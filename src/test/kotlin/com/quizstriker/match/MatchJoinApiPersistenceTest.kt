@@ -1,5 +1,8 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.TEST_PASSWORD
+import com.quizstriker.testing.sendWithCsrf
+import com.quizstriker.testing.sendWithCsrfAsync
 import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.dto.CreateMatchRequest
@@ -35,7 +38,6 @@ import javax.sql.DataSource
         "spring.datasource.driver-class-name=",
         "spring.jpa.hibernate.ddl-auto=update",
         "server.address=127.0.0.1",
-        "server.servlet.session.cookie.secure=false",
     ],
 )
 class MatchJoinApiPersistenceTest @Autowired constructor(
@@ -96,7 +98,7 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
     }
 
     @Test
-    fun `join requires a guest session and an existing match`() {
+    fun `join requires player authentication and an existing match`() {
         val matchId = create(register("host"))
         val unauthenticated = send(browser(), joinRequest(matchId))
         assertEquals(401, unauthenticated.statusCode())
@@ -154,7 +156,7 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
                 assertEquals(200, join(register("member-$capacity-$index"), matchId).statusCode())
             }
             val contenders = List(3) { register("contender-$capacity-$it") }
-            val requests = contenders.map { it.browser.sendAsync(joinRequest(matchId), HttpResponse.BodyHandlers.ofString()) }
+            val requests = contenders.map { it.browser.sendWithCsrfAsync(joinRequest(matchId)) }
             val statuses = requests.map { it.get(20, TimeUnit.SECONDS).statusCode() }
 
             assertEquals(listOf(200, 409, 409), statuses.sorted(), "Capacity $capacity")
@@ -168,8 +170,8 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
         val firstMatch = create(register("first"))
         val secondMatch = create(register("second"))
         val guest = register("guest")
-        val first = guest.browser.sendAsync(joinRequest(firstMatch), HttpResponse.BodyHandlers.ofString())
-        val second = guest.browser.sendAsync(joinRequest(secondMatch), HttpResponse.BodyHandlers.ofString())
+        val first = guest.browser.sendWithCsrfAsync(joinRequest(firstMatch))
+        val second = guest.browser.sendWithCsrfAsync(joinRequest(secondMatch))
 
         assertEquals(listOf(200, 409), listOf(first, second).map { it.get(20, TimeUnit.SECONDS).statusCode() }.sorted())
         assertEquals(1, participationCount(guest.id))
@@ -180,8 +182,8 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
     fun `concurrent repeated joins by the same player return one participation`() {
         val matchId = create(register("host"))
         val guest = register("guest")
-        val first = guest.browser.sendAsync(joinRequest(matchId), HttpResponse.BodyHandlers.ofString())
-        val second = guest.browser.sendAsync(joinRequest(matchId), HttpResponse.BodyHandlers.ofString())
+        val first = guest.browser.sendWithCsrfAsync(joinRequest(matchId))
+        val second = guest.browser.sendWithCsrfAsync(joinRequest(matchId))
         val responses = listOf(first, second).map { it.get(20, TimeUnit.SECONDS) }
 
         assertEquals(listOf(200, 200), responses.map { it.statusCode() })
@@ -194,8 +196,8 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
     fun `concurrent creation and join by the same player allow only one active match`() {
         val matchId = create(register("host"))
         val guest = register("guest")
-        val creating = guest.browser.sendAsync(creationRequest(4), HttpResponse.BodyHandlers.ofString())
-        val joining = guest.browser.sendAsync(joinRequest(matchId), HttpResponse.BodyHandlers.ofString())
+        val creating = guest.browser.sendWithCsrfAsync(creationRequest(4))
+        val joining = guest.browser.sendWithCsrfAsync(joinRequest(matchId))
         val creationStatus = creating.get(20, TimeUnit.SECONDS).statusCode()
         val joinStatus = joining.get(20, TimeUnit.SECONDS).statusCode()
 
@@ -231,7 +233,7 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
                     insert.setObject(3, startedAt)
                     assertEquals(1, insert.executeUpdate())
                 }
-                val waiting = second.browser.sendAsync(joinRequest(matchId), HttpResponse.BodyHandlers.ofString())
+                val waiting = second.browser.sendWithCsrfAsync(joinRequest(matchId))
                 assertThrows<TimeoutException> { waiting.get(350, TimeUnit.MILLISECONDS) }
                 connection.commit()
                 assertEquals(409, waiting.get(20, TimeUnit.SECONDS).statusCode())
@@ -253,7 +255,7 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
 
     private fun register(suffix: String): Guest {
         val browser = browser()
-        val request = post("/api/players", mapper.writeValueAsString(mapOf("nickname" to prefix + suffix)))
+        val request = post("/api/players", mapper.writeValueAsString(mapOf("nickname" to prefix + suffix, "password" to TEST_PASSWORD)))
         val response = send(browser, request)
         assertEquals(201, response.statusCode())
         return Guest(browser, json(response).get("id").asLong())
@@ -282,7 +284,7 @@ class MatchJoinApiPersistenceTest @Autowired constructor(
         .build()
 
     private fun send(browser: HttpClient, request: HttpRequest): HttpResponse<String> =
-        browser.send(request, HttpResponse.BodyHandlers.ofString())
+        browser.sendWithCsrf(request)
 
     private fun json(response: HttpResponse<String>): JsonNode = mapper.readTree(response.body())
 

@@ -1,5 +1,8 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.TEST_PASSWORD
+import com.quizstriker.testing.sendWithCsrf
+import com.quizstriker.testing.sendWithCsrfAsync
 import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.match.domain.QuizCount
 import com.quizstriker.match.dto.CreateMatchRequest
@@ -33,7 +36,6 @@ import java.util.concurrent.TimeUnit
         "spring.datasource.driver-class-name=",
         "spring.jpa.hibernate.ddl-auto=update",
         "server.address=127.0.0.1",
-        "server.servlet.session.cookie.secure=false",
     ],
 )
 class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: JdbcTemplate) {
@@ -110,7 +112,7 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
     }
 
     @Test
-    fun `creation requires a registered guest session`() {
+    fun `creation requires player authentication`() {
         browser().use { browser ->
             assertEquals(401, create(browser, MaxPlayers.TWO_2, QuizCount.NINE_9).statusCode())
         }
@@ -158,8 +160,8 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
     fun `concurrent creation by the same guest creates only one match and participant`() {
         browser().use { browser ->
             val playerId = register(browser, "concurrent")
-            val first = browser.sendAsync(creationRequest("{\"maxPlayers\":\"TWO_2\",\"quizCount\":\"NINE_9\"}"), HttpResponse.BodyHandlers.ofString())
-            val second = browser.sendAsync(creationRequest("{\"maxPlayers\":\"FOUR_4\",\"quizCount\":\"TWENTY_FIVE_25\"}"), HttpResponse.BodyHandlers.ofString())
+            val first = browser.sendWithCsrfAsync(creationRequest("{\"maxPlayers\":\"TWO_2\",\"quizCount\":\"NINE_9\"}"))
+            val second = browser.sendWithCsrfAsync(creationRequest("{\"maxPlayers\":\"FOUR_4\",\"quizCount\":\"TWENTY_FIVE_25\"}"))
 
             val statuses = listOf(first.get(20, TimeUnit.SECONDS).statusCode(), second.get(20, TimeUnit.SECONDS).statusCode())
             assertEquals(listOf(201, 409), statuses.sorted())
@@ -174,7 +176,7 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
         .build()
 
     private fun register(browser: HttpClient, suffix: String): Long {
-        val body = mapper.writeValueAsString(mapOf("nickname" to prefix + suffix))
+        val body = mapper.writeValueAsString(mapOf("nickname" to prefix + suffix, "password" to TEST_PASSWORD))
         val response = send(browser, post("/api/players", body))
         assertEquals(201, response.statusCode())
         return json(response).get("id").asLong()
@@ -192,7 +194,7 @@ class MatchCreationApiPersistenceTest @Autowired constructor(private val jdbc: J
         .build()
 
     private fun send(browser: HttpClient, request: HttpRequest): HttpResponse<String> =
-        browser.send(request, HttpResponse.BodyHandlers.ofString())
+        browser.sendWithCsrf(request)
 
     private fun json(response: HttpResponse<String>): JsonNode = mapper.readTree(response.body())
 

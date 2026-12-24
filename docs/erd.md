@@ -34,7 +34,8 @@ erDiagram
 
     Player {
         Long id PK
-        String nickname
+        String nickname UK
+        String passwordHash
     }
 
     Match {

@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size
 
 @Entity
 @Table(name = "players")
-class Player(nickname: String) {
+class Player(nickname: String, passwordHash: String) {
     @field:Id
     @field:GeneratedValue(strategy = GenerationType.IDENTITY)
     var id: Long? = null
@@ -23,7 +23,12 @@ class Player(nickname: String) {
     var nickname: String = nickname
         protected set
 
+    @field:Column(name = "password_hash", nullable = false, length = 255)
+    var passwordHash: String = passwordHash
+        protected set
+
     init {
+        require(passwordHash.isNotBlank()) { "Password hash must not be blank." }
         require(nickname.isNotBlank()) { "Nickname must not be blank." }
         require(nickname.length <= 50) { "Nickname must be at most 50 characters." }
     }

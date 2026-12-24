@@ -1,6 +1,6 @@
 package com.quizstriker.match.domain
 
-import com.quizstriker.player.domain.Player
+import com.quizstriker.testing.testPlayer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -8,7 +8,7 @@ import org.junit.jupiter.api.assertThrows
 import java.time.LocalDateTime
 
 class MatchTest {
-    private val host = Player("방장")
+    private val host = testPlayer("방장")
     private val match = Match(host, MaxPlayers.TWO_2, QuizCount.NINE_9)
     private val startTime = LocalDateTime.of(2026, 12, 15, 12, 0)
 

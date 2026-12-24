@@ -1,5 +1,6 @@
 package com.quizstriker.match
 
+import com.quizstriker.testing.testPlayer
 import com.quizstriker.PersistenceTest
 import com.quizstriker.match.domain.Match
 import com.quizstriker.match.domain.MatchParticipant
@@ -12,7 +13,6 @@ import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchQuizRepository
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.repository.QuizResultRepository
-import com.quizstriker.player.domain.Player
 import com.quizstriker.player.repository.PlayerRepository
 import com.quizstriker.quiz.domain.Quiz
 import com.quizstriker.quiz.domain.QuizDifficulty
@@ -76,7 +76,7 @@ class MatchRollbackPersistenceTest @Autowired constructor(
     }
 
     private fun createCommittedFixture(): Fixture = requireNotNull(transaction.execute {
-        val host = players.save(Player("롤백-${UUID.randomUUID()}"))
+        val host = players.save(testPlayer("롤백-${UUID.randomUUID()}"))
         val match = matches.save(Match(host, MaxPlayers.TWO_2, QuizCount.NINE_9))
         match.start(startedAt)
         val participant = participants.save(MatchParticipant(match, host))
