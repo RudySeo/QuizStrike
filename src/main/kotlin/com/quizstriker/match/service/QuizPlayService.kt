@@ -2,6 +2,7 @@ package com.quizstriker.match.service
 
 import com.quizstriker.match.domain.MatchParticipant
 import com.quizstriker.match.domain.MatchQuizStatus
+import com.quizstriker.match.domain.MatchStatus
 import com.quizstriker.match.domain.QuizResult
 import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.match.dto.QuizAnswerResponse
@@ -36,6 +37,7 @@ class QuizPlayService(
     private val results: QuizResultRepository,
     private val clock: Clock,
     private val entityManager: EntityManager,
+    private val pendingAnswers: PendingQuizAnswers,
 ) {
     /**
      * 현재 보드에서 선택 가능한 문제의 풀이를 시작하거나, 같은 문제에서 진행 중인 풀이를 반환한다.
@@ -76,7 +78,8 @@ class QuizPlayService(
         if (quiz.status != MatchQuizStatus.OPEN || current?.id != quiz.id) {
             throw QuizSelectionConflictException("This quiz is no longer available for selection.")
         }
-        if (results.existsByMatchParticipant_IdAndResultType(participantId, QuizResultType.SOLVING)) {
+        val active = results.findByMatchParticipant_IdAndResultType(participantId, QuizResultType.SOLVING)
+        if (active != null && (now.isBefore(active.expiresAt()) || !expireIfDue(active, deadline))) {
             throw QuizSelectionConflictException("Player is already solving a quiz.")
         }
 
@@ -130,6 +133,50 @@ class QuizPlayService(
             result.recordWrongAnswer()
         }
         return result.toAnswerResponse(attemptNo, correct, replayed = false)
+    }
+
+    @Transactional
+    fun giveUp(playerId: Long, matchId: Long, resultId: Long): QuizResultType {
+        val match = matches.findByIdForShare(matchId) ?: throw MatchNotFoundException()
+        val participant = participants.findByMatchAndPlayerForUpdate(matchId, playerId)
+            ?: throw MatchParticipantAccessException()
+        val result = results.findByIdAndMatchQuiz_Match_Id(resultId, matchId) ?: throw QuizResultNotFoundException()
+        if (result.matchParticipant.id != participant.id) {
+            throw MatchParticipantAccessException()
+        }
+        if (result.resultType == QuizResultType.GIVE_UP || result.resultType == QuizResultType.TIMEOUT) {
+            return result.resultType
+        }
+        val now = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC)
+        if (!match.acceptsPlayAt(now)) {
+            throw MatchPlayUnavailableException()
+        }
+        val deadline = requireNotNull(match.submissionDeadline())
+        if (expireIfDue(result, deadline)) return result.resultType
+        if (!result.isSolvingAt(now)) {
+            throw QuizSubmissionConflictException("This quiz is no longer available to give up.")
+        }
+        result.giveUp()
+        return result.resultType
+    }
+
+    @Transactional
+    fun expire(candidate: QuizResultRepository.TimeoutCandidate) {
+        val match = matches.findByIdForShare(candidate.matchId) ?: return
+        if (match.status != MatchStatus.RUNNING) return
+        val participant = participants.findByMatchAndPlayerForUpdate(candidate.matchId, candidate.playerId) ?: return
+        val result = results.findByIdAndMatchQuiz_Match_Id(candidate.resultId, candidate.matchId) ?: return
+        if (result.matchParticipant.id == participant.id) {
+            expireIfDue(result, requireNotNull(match.submissionDeadline()))
+        }
+    }
+
+    private fun expireIfDue(result: QuizResult, matchDeadline: LocalDateTime): Boolean {
+        if (result.resultType != QuizResultType.SOLVING || !result.expiresAt().isBefore(matchDeadline)) return false
+        val cutoff = result.expiresAt().toInstant(ZoneOffset.UTC)
+        if (!pendingAnswers.canExpire(requireNotNull(result.id), cutoff)) return false
+        result.recordTimeout()
+        return true
     }
 
     /**

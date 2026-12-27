@@ -79,6 +79,16 @@ class QuizResult(matchQuiz: MatchQuiz, matchParticipant: MatchParticipant, start
     fun hasProcessedAttempt(attemptNo: Int): Boolean =
         attemptNo in 1..wrongCount || wasCorrectAttempt(attemptNo)
 
+    fun recordTimeout() {
+        check(resultType == QuizResultType.SOLVING)
+        resultType = QuizResultType.TIMEOUT
+    }
+
+    fun giveUp() {
+        check(resultType == QuizResultType.SOLVING)
+        resultType = QuizResultType.GIVE_UP
+    }
+
     fun recordWrongAnswer() {
         check(resultType == QuizResultType.SOLVING && wrongCount < MAX_ATTEMPTS) { "No answer attempts remain." }
         wrongCount++

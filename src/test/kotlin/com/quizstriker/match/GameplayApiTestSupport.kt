@@ -44,6 +44,7 @@ import java.util.concurrent.atomic.AtomicReference
         "spring.datasource.driver-class-name=",
         "spring.jpa.hibernate.ddl-auto=update",
         "server.address=127.0.0.1",
+        "quizstriker.timeout.scheduling-enabled=false",
     ],
 )
 @Import(GameplayTestClockConfig::class)

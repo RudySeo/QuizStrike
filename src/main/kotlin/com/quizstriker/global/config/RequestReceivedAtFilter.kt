@@ -1,5 +1,6 @@
 package com.quizstriker.global.config
 
+import com.quizstriker.match.service.PendingQuizAnswers
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -11,13 +12,29 @@ import java.time.Clock
 
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
-class RequestReceivedAtFilter(private val clock: Clock) : OncePerRequestFilter() {
+class RequestReceivedAtFilter(
+    private val clock: Clock,
+    private val pendingAnswers: PendingQuizAnswers,
+) : OncePerRequestFilter() {
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, filterChain: FilterChain) {
-        request.setAttribute(RECEIVED_AT_ATTRIBUTE, clock.instant())
-        filterChain.doFilter(request, response)
+        val path = request.servletPath + request.pathInfo.orEmpty()
+        val resultId = if (request.method == "POST") {
+            ANSWER_PATH.matchEntire(path)?.groupValues?.get(1)?.toLongOrNull()
+        } else {
+            null
+        }
+        val pending = resultId?.let(pendingAnswers::register)
+        request.setAttribute(RECEIVED_AT_ATTRIBUTE, pending?.receivedAt ?: clock.instant())
+        try {
+            filterChain.doFilter(request, response)
+        } finally {
+            // 동기 MVC 요청에서는 서비스 트랜잭션이 끝난 뒤 필터 체인이 반환된다.
+            if (pending != null) pendingAnswers.remove(pending)
+        }
     }
 
     companion object {
+        private val ANSWER_PATH = Regex("/api/matches/[+-]?[0-9]+/quiz-results/([+-]?[0-9]+)/answers")
         const val RECEIVED_AT_ATTRIBUTE = "quizstriker.receivedAt"
     }
 }

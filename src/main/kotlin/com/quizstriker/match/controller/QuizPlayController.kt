@@ -1,6 +1,7 @@
 package com.quizstriker.match.controller
 
 import com.quizstriker.global.config.RequestReceivedAtFilter
+import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.match.dto.QuizAnswerRequest
 import com.quizstriker.match.dto.QuizAnswerResponse
 import com.quizstriker.match.dto.QuizSelectionResponse
@@ -25,6 +26,15 @@ class QuizPlayController(private val quizPlay: QuizPlayService) {
         @PathVariable("matchQuizId") matchQuizId: Long,
         @CurrentPlayerId playerId: Long,
     ): QuizSelectionResponse = quizPlay.select(playerId, matchId, matchQuizId)
+
+    @PostMapping("/quiz-results/{quizResultId}/give-up")
+    fun giveUp(
+        @PathVariable("matchId") matchId: Long,
+        @PathVariable("quizResultId") quizResultId: Long,
+        @CurrentPlayerId playerId: Long,
+    ): GiveUpResponse = GiveUpResponse(quizResultId, quizPlay.giveUp(playerId, matchId, quizResultId))
+
+    data class GiveUpResponse(val quizResultId: Long, val resultType: QuizResultType)
 
     @PostMapping("/quiz-results/{quizResultId}/answers", consumes = [MediaType.APPLICATION_JSON_VALUE])
     fun submit(
