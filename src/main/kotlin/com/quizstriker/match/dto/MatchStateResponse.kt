@@ -20,6 +20,7 @@ data class MatchStateResponse(
     val remainingMillis: Long,
     val participants: List<MatchParticipantState>,
     val board: List<MatchBoardCell>,
+    val activeQuiz: QuizSelectionResponse? = null,
 )
 
 data class MatchParticipantState(

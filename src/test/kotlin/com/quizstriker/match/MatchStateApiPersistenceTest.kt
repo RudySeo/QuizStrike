@@ -2,15 +2,20 @@ package com.quizstriker.match
 
 import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.quiz.domain.QuizDifficulty
+import com.quizstriker.match.service.QuizReplacementService
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
 import tools.jackson.databind.JsonNode
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 
 class MatchStateApiPersistenceTest : GameplayApiTestSupport() {
+    @Autowired
+    private lateinit var replacement: QuizReplacementService
+
     @Test
     fun `a participant sees the current board scores and remaining game time without answers`() {
         val game = startGame()
@@ -63,16 +68,64 @@ class MatchStateApiPersistenceTest : GameplayApiTestSupport() {
         val quizId = quizIds(game.id).first()
         jdbc.update("UPDATE match_participants SET score = 6 WHERE match_id = ? AND player_id = ?", game.id, game.host.id)
         val selected = selectQuiz(game.host, game.id, quizId)
+        val resultId = selected.get("quizResultId").asLong()
+        assertEquals(200, answer(game.host, game.id, resultId, 1, "오답").statusCode())
+        game.host.browser.close()
         clock.set(initialTime.plusSeconds(10))
 
         val reconnected = reconnect(game.host)
         val gameState = state(reconnected, game.id)
         val participant = gameState.get("participants").first { it.get("playerId").asLong() == game.host.id }
         assertEquals(6, participant.get("score").asInt())
+        assertEquals(2, gameState.get("participants").size())
         assertEquals(170000L, gameState.get("remainingMillis").asLong())
-        val resumed = selectQuiz(reconnected, game.id, quizId)
+        val resumed = gameState.get("activeQuiz")
         assertEquals(selected.get("quizResultId"), resumed.get("quizResultId"))
+        assertEquals(selected.get("startedAt"), resumed.get("startedAt"))
         assertEquals(selected.get("expiresAt"), resumed.get("expiresAt"))
+        assertEquals(1, resumed.get("wrongCount").asInt())
+        assertEquals(2, resumed.get("nextAttemptNo").asInt())
+        assertEquals(1, resultCount(game.id))
+        assertFalse(resumed.toString().contains("세종대왕"))
+        assertTrue(state(game.guests.single(), game.id).get("activeQuiz").isNull)
+        assertEquals("BEST", json(answer(reconnected, game.id, resultId, 2)).get("resultType").asString())
+        assertTrue(state(reconnected, game.id).get("activeQuiz").isNull)
+    }
+
+    @Test
+    fun `reconnecting can resume a replaced quiz until its original deadline`() {
+        val game = startGame()
+        val guest = game.guests.single()
+        val original = quizIds(game.id).first()
+        val selected = selectQuiz(guest, game.id, original)
+        val hostSelection = selectQuiz(game.host, game.id, original)
+        seedQuiz(QuizDifficulty.valueOf(selected.get("difficulty").asString()))
+        assertEquals(200, answer(game.host, game.id, hostSelection.get("quizResultId").asLong()).statusCode())
+        guest.browser.close()
+        clock.set(initialTime.plusSeconds(10))
+        replacement.replace(game.id, original)
+
+        val reconnected = reconnect(guest)
+        val afterReplacement = state(reconnected, game.id)
+        assertFalse(afterReplacement.get("board").any { it.get("matchQuizId").asLong() == original })
+        assertEquals(selected, afterReplacement.get("activeQuiz"))
+
+        clock.set(initialTime.plusSeconds(30))
+        assertTrue(state(reconnected, game.id).get("activeQuiz").isNull)
+        assertEquals(409, answer(reconnected, game.id, selected.get("quizResultId").asLong()).statusCode())
+    }
+
+    @Test
+    fun `game submission deadline limits active quiz recovery`() {
+        val game = startGame()
+        clock.set(initialTime.plusSeconds(170))
+        val selected = selectQuiz(game.host, game.id, quizIds(game.id).first())
+        assertEquals(initialTime.plusSeconds(180).toString(), selected.get("expiresAt").asString())
+
+        clock.set(initialTime.plusSeconds(180).minusMillis(1))
+        assertEquals(selected, state(game.host, game.id).get("activeQuiz"))
+        clock.set(initialTime.plusSeconds(180))
+        assertTrue(state(game.host, game.id).get("activeQuiz").isNull)
     }
 
     @Test

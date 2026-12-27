@@ -1,11 +1,13 @@
 package com.quizstriker.match.service
 
 import com.quizstriker.match.domain.Match
+import com.quizstriker.match.domain.MatchQuizStatus
 import com.quizstriker.match.domain.MatchStatus
 import com.quizstriker.match.domain.QuizResult
 import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.match.dto.MatchBoardCell
 import com.quizstriker.match.dto.MatchStateResponse
+import com.quizstriker.match.dto.toSelectionResponse
 import com.quizstriker.match.exception.MatchNotFoundException
 import com.quizstriker.match.exception.MatchParticipantAccessException
 import com.quizstriker.match.repository.MatchParticipantRepository
@@ -34,7 +36,17 @@ class MatchStateService(
         val participantStates = participants.findParticipantStates(matchId)
         val participant = participantStates.firstOrNull { it.playerId == playerId } ?: throw MatchParticipantAccessException()
         val now = clock.instant()
-        val deadline = match.submissionDeadline()?.toInstant(ZoneOffset.UTC)
+        val nowUtc = LocalDateTime.ofInstant(now, ZoneOffset.UTC)
+        val submissionDeadline = match.submissionDeadline()
+        val deadline = submissionDeadline?.toInstant(ZoneOffset.UTC)
+        // 진행 중인 풀이의 출제는 교체 후 현재 보드에서 찾을 수 없을 수 있다.
+        val activeQuiz = if (submissionDeadline != null && match.acceptsPlayAt(nowUtc)) {
+            results.findByMatchParticipant_IdAndResultType(participant.id, QuizResultType.SOLVING)
+                ?.takeIf { it.isSolvingAt(nowUtc) && it.matchQuiz.status != MatchQuizStatus.UNSOLVED }
+                ?.toSelectionResponse(submissionDeadline)
+        } else {
+            null
+        }
         val remainingMillis = when (match.status) {
             MatchStatus.WAITING -> Duration.ofSeconds(Match.DURATION_SECONDS).toMillis()
             MatchStatus.RUNNING -> Duration.between(now, requireNotNull(deadline)).toMillis().coerceAtLeast(0)
@@ -42,7 +54,7 @@ class MatchStateService(
         }
         val myResults = results.findResultSummaries(participant.id).associateBy { it.matchQuizId }
         // SOLVING 상태라도 개인 풀이 제한 시간이 경과한 기록은 풀이 인원 집계에서 제외한다.
-        val activeSince = LocalDateTime.ofInstant(now, ZoneOffset.UTC).minusSeconds(QuizResult.DURATION_SECONDS)
+        val activeSince = nowUtc.minusSeconds(QuizResult.DURATION_SECONDS)
         val board = matchQuizzes.findBoardRows(matchId, QuizResultType.SOLVING, activeSince).map {
             MatchBoardCell(
                 matchQuizId = it.matchQuizId,
@@ -65,6 +77,7 @@ class MatchStateService(
             remainingMillis = remainingMillis,
             participants = participantStates,
             board = board,
+            activeQuiz = activeQuiz,
         )
     }
 }

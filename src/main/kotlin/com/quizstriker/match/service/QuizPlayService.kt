@@ -7,6 +7,7 @@ import com.quizstriker.match.domain.QuizResult
 import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.match.dto.QuizAnswerResponse
 import com.quizstriker.match.dto.QuizSelectionResponse
+import com.quizstriker.match.dto.toSelectionResponse
 import com.quizstriker.match.exception.MatchNotFoundException
 import com.quizstriker.match.exception.MatchParticipantAccessException
 import com.quizstriker.match.exception.MatchPlayUnavailableException
@@ -244,18 +245,5 @@ class QuizPlayService(
             wrongCount = wrongCount,
             earnedScore = earnedScore,
             nextAttemptNo = nextAttemptNo(),
-        )
-
-    private fun QuizResult.toSelectionResponse(matchDeadline: LocalDateTime): QuizSelectionResponse =
-        QuizSelectionResponse(
-            quizResultId = requireNotNull(id),
-            matchQuizId = requireNotNull(matchQuiz.id),
-            question = matchQuiz.quiz.question,
-            difficulty = matchQuiz.quiz.difficulty,
-            resultType = resultType,
-            startedAt = startedAt.toInstant(ZoneOffset.UTC),
-            expiresAt = minOf(expiresAt(), matchDeadline).toInstant(ZoneOffset.UTC),
-            wrongCount = wrongCount,
-            nextAttemptNo = requireNotNull(nextAttemptNo()),
         )
 }
