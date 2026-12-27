@@ -21,6 +21,7 @@ import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.repository.QuizResultRepository
 import jakarta.persistence.EntityManager
 import jakarta.persistence.LockModeType
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -38,6 +39,7 @@ class QuizPlayService(
     private val clock: Clock,
     private val entityManager: EntityManager,
     private val pendingAnswers: PendingQuizAnswers,
+    private val events: ApplicationEventPublisher,
 ) {
     /**
      * 현재 보드에서 선택 가능한 문제의 풀이를 시작하거나, 같은 문제에서 진행 중인 풀이를 반환한다.
@@ -131,6 +133,7 @@ class QuizPlayService(
             completeCorrectAnswer(result, participant)
         } else {
             result.recordWrongAnswer()
+            if (result.resultType == QuizResultType.WRONG_LIMIT) publishFailure(result)
         }
         return result.toAnswerResponse(attemptNo, correct, replayed = false)
     }
@@ -157,6 +160,7 @@ class QuizPlayService(
             throw QuizSubmissionConflictException("This quiz is no longer available to give up.")
         }
         result.giveUp()
+        publishFailure(result)
         return result.resultType
     }
 
@@ -176,6 +180,7 @@ class QuizPlayService(
         val cutoff = result.expiresAt().toInstant(ZoneOffset.UTC)
         if (!pendingAnswers.canExpire(requireNotNull(result.id), cutoff)) return false
         result.recordTimeout()
+        publishFailure(result)
         return true
     }
 
@@ -211,6 +216,21 @@ class QuizPlayService(
         val earnedScore = if (resultType == QuizResultType.BEST) baseScore * 2 else baseScore
         result.recordSuccess(resultType, earnedScore)
         participant.addScore(earnedScore)
+        if (resultType == QuizResultType.BEST) {
+            events.publishEvent(
+                QuizReplacementRequested(
+                    requireNotNull(matchQuiz.match.id),
+                    requireNotNull(matchQuiz.id),
+                    QuizReplacementService.replacementTime(requireNotNull(matchQuiz.solvedAt)).toInstant(ZoneOffset.UTC),
+                ),
+            )
+        }
+    }
+
+    private fun publishFailure(result: QuizResult) {
+        events.publishEvent(
+            QuizReplacementRequested(requireNotNull(result.matchQuiz.match.id), requireNotNull(result.matchQuiz.id)),
+        )
     }
 
     private fun QuizResult.toAnswerResponse(attemptNo: Int, correct: Boolean, replayed: Boolean): QuizAnswerResponse =
