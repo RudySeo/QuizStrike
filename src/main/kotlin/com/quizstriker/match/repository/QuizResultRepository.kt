@@ -13,6 +13,8 @@ interface QuizResultRepository : JpaRepository<QuizResult, Long> {
     fun findByMatchQuiz_IdAndMatchParticipant_Id(matchQuizId: Long, participantId: Long): QuizResult?
     fun findByMatchParticipant_IdAndResultType(participantId: Long, resultType: QuizResultType): QuizResult?
 
+    fun findAllByMatchParticipant_Match_IdAndResultType(matchId: Long, resultType: QuizResultType): List<QuizResult>
+
     fun countByMatchQuiz_IdAndResultTypeIn(matchQuizId: Long, resultTypes: Collection<QuizResultType>): Long
 
     interface TimeoutCandidate {

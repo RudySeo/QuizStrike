@@ -21,6 +21,7 @@ data class MatchStateResponse(
     val participants: List<MatchParticipantState>,
     val board: List<MatchBoardCell>,
     val activeQuiz: QuizSelectionResponse? = null,
+    val rankings: List<MatchRanking>? = null,
 )
 
 data class MatchParticipantState(
@@ -38,3 +39,5 @@ data class MatchBoardCell(
     val solvingCount: Long,
     val myResultType: QuizResultType?,
 )
+
+data class MatchRanking(val rank: Int, val playerId: Long, val nickname: String, val score: Int)

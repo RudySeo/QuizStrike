@@ -45,6 +45,7 @@ import java.util.concurrent.atomic.AtomicReference
         "spring.jpa.hibernate.ddl-auto=update",
         "server.address=127.0.0.1",
         "quizstriker.timeout.scheduling-enabled=false",
+        "quizstriker.finish.events-enabled=false",
         "quizstriker.replacement.events-enabled=false",
     ],
 )

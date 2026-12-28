@@ -18,12 +18,10 @@ class RequestReceivedAtFilter(
 ) : OncePerRequestFilter() {
     override fun doFilterInternal(request: HttpServletRequest, response: HttpServletResponse, filterChain: FilterChain) {
         val path = request.servletPath + request.pathInfo.orEmpty()
-        val resultId = if (request.method == "POST") {
-            ANSWER_PATH.matchEntire(path)?.groupValues?.get(1)?.toLongOrNull()
-        } else {
-            null
-        }
-        val pending = resultId?.let(pendingAnswers::register)
+        val answerPath = if (request.method == "POST") ANSWER_PATH.matchEntire(path) else null
+        val matchId = answerPath?.groupValues?.get(1)?.toLongOrNull()
+        val resultId = answerPath?.groupValues?.get(2)?.toLongOrNull()
+        val pending = if (matchId != null && resultId != null) pendingAnswers.register(matchId, resultId) else null
         request.setAttribute(RECEIVED_AT_ATTRIBUTE, pending?.receivedAt ?: clock.instant())
         try {
             filterChain.doFilter(request, response)
@@ -34,7 +32,7 @@ class RequestReceivedAtFilter(
     }
 
     companion object {
-        private val ANSWER_PATH = Regex("/api/matches/[+-]?[0-9]+/quiz-results/([+-]?[0-9]+)/answers")
+        private val ANSWER_PATH = Regex("/api/matches/([+-]?[0-9]+)/quiz-results/([+-]?[0-9]+)/answers")
         const val RECEIVED_AT_ATTRIBUTE = "quizstriker.receivedAt"
     }
 }

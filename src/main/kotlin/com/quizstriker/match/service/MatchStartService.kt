@@ -9,6 +9,7 @@ import com.quizstriker.match.exception.MatchNotWaitingException
 import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchQuizRepository
 import com.quizstriker.match.repository.MatchRepository
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -23,6 +24,7 @@ class MatchStartService(
     private val matchQuizzes: MatchQuizRepository,
     private val matchQuizService: MatchQuizService,
     private val clock: Clock,
+    private val events: ApplicationEventPublisher,
 ) {
     /** 정원이 찬 대기방에서 방장의 시작 요청을 받아 초기 보드와 게임 시작 상태를 함께 저장한다. */
     @Transactional
@@ -42,11 +44,13 @@ class MatchStartService(
         // 초기 보드를 준비한 후의 서버 시각을 게임 제한 시간의 기준으로 삼는다.
         val startedAt = LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS)
         match.start(startedAt)
+        val endsAt = requireNotNull(match.submissionDeadline()).toInstant(ZoneOffset.UTC)
+        events.publishEvent(MatchFinishRequested(matchId, endsAt))
         return MatchStartResponse(
             id = matchId,
             status = match.status,
             startedAt = startedAt.toInstant(ZoneOffset.UTC),
-            endsAt = requireNotNull(match.submissionDeadline()).toInstant(ZoneOffset.UTC),
+            endsAt = endsAt,
         )
     }
 }
