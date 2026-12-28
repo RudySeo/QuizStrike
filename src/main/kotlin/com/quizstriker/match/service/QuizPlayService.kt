@@ -86,7 +86,9 @@ class QuizPlayService(
             throw QuizSelectionConflictException("Player is already solving a quiz.")
         }
 
-        return results.save(QuizResult(quiz, participant, now)).toSelectionResponse(deadline)
+        val selected = results.save(QuizResult(quiz, participant, now))
+        if (active == null) events.publishEvent(MatchChanged(matchId))
+        return selected.toSelectionResponse(deadline)
     }
 
     /**
@@ -217,6 +219,7 @@ class QuizPlayService(
         val earnedScore = if (resultType == QuizResultType.BEST) baseScore * 2 else baseScore
         result.recordSuccess(resultType, earnedScore)
         participant.addScore(earnedScore)
+        events.publishEvent(MatchChanged(requireNotNull(matchQuiz.match.id)))
         if (resultType == QuizResultType.BEST) {
             events.publishEvent(
                 QuizReplacementRequested(
@@ -229,6 +232,7 @@ class QuizPlayService(
     }
 
     private fun publishFailure(result: QuizResult) {
+        events.publishEvent(MatchChanged(requireNotNull(result.matchQuiz.match.id)))
         events.publishEvent(
             QuizReplacementRequested(requireNotNull(result.matchQuiz.match.id), requireNotNull(result.matchQuiz.id)),
         )

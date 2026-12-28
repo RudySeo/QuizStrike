@@ -15,6 +15,7 @@ import com.quizstriker.match.repository.MatchParticipantRepository
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.player.exception.PlayerAuthenticationRequiredException
 import com.quizstriker.player.repository.PlayerRepository
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -23,6 +24,7 @@ class MatchService(
     private val players: PlayerRepository,
     private val matches: MatchRepository,
     private val participants: MatchParticipantRepository,
+    private val events: ApplicationEventPublisher,
 ) {
     /** 정원과 문제 수가 일치하는 대기방을 현재 참가 인원과 함께 조회한다. */
     @Transactional(readOnly = true)
@@ -72,6 +74,7 @@ class MatchService(
         }
 
         participants.save(MatchParticipant(match, player))
+        events.publishEvent(MatchChanged(matchId))
         return match.toResponse(participantCount + 1)
     }
 
@@ -86,6 +89,7 @@ class MatchService(
 
         val participant = participants.findByMatch_IdAndPlayer_Id(matchId, playerId)
             ?: throw MatchParticipationRequiredException()
+        events.publishEvent(MatchChanged(matchId))
         if (match.hostPlayer.id != playerId) {
             participants.delete(participant)
             return

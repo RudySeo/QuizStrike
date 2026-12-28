@@ -7,7 +7,7 @@ import com.quizstriker.match.domain.QuizResult
 import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.match.dto.MatchBoardCell
 import com.quizstriker.match.dto.MatchStateResponse
-import com.quizstriker.match.dto.MatchRanking
+import com.quizstriker.match.dto.toMatchRankings
 import com.quizstriker.match.dto.toSelectionResponse
 import com.quizstriker.match.exception.MatchNotFoundException
 import com.quizstriker.match.exception.MatchParticipantAccessException
@@ -66,16 +66,6 @@ class MatchStateService(
                 myResultType = myResults[it.matchQuizId]?.resultType,
             )
         }
-        val rankings = if (match.status == MatchStatus.FINISHED) {
-            val ordered = participantStates.sortedByDescending { it.score }
-            var rank = 0
-            ordered.mapIndexed { index, entry ->
-                if (index == 0 || entry.score != ordered[index - 1].score) rank = index + 1
-                MatchRanking(rank, entry.playerId, entry.nickname, entry.score)
-            }
-        } else {
-            null
-        }
         return MatchStateResponse(
             id = matchId,
             hostPlayerId = requireNotNull(match.hostPlayer.id),
@@ -89,7 +79,7 @@ class MatchStateService(
             participants = participantStates,
             board = board,
             activeQuiz = activeQuiz,
-            rankings = rankings,
+            rankings = participantStates.takeIf { match.status == MatchStatus.FINISHED }?.toMatchRankings(),
         )
     }
 }

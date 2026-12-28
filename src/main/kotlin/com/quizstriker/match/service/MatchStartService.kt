@@ -46,6 +46,7 @@ class MatchStartService(
         match.start(startedAt)
         val endsAt = requireNotNull(match.submissionDeadline()).toInstant(ZoneOffset.UTC)
         events.publishEvent(MatchFinishRequested(matchId, endsAt))
+        events.publishEvent(MatchChanged(matchId))
         return MatchStartResponse(
             id = matchId,
             status = match.status,

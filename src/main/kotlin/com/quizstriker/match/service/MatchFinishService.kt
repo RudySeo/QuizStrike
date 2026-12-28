@@ -4,6 +4,7 @@ import com.quizstriker.match.domain.MatchStatus
 import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.repository.QuizResultRepository
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -18,6 +19,7 @@ class MatchFinishService(
     private val results: QuizResultRepository,
     private val pendingAnswers: PendingQuizAnswers,
     private val clock: Clock,
+    private val events: ApplicationEventPublisher,
 ) {
     /** 조기 실행 또는 처리 중인 답변이 있으면 다음 시도 시각을 반환한다. */
     @Transactional
@@ -34,6 +36,7 @@ class MatchFinishService(
 
         solving.forEach { it.recordTimeout() }
         match.finish(LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS))
+        events.publishEvent(MatchChanged(matchId))
         return null
     }
 }

@@ -41,3 +41,12 @@ data class MatchBoardCell(
 )
 
 data class MatchRanking(val rank: Int, val playerId: Long, val nickname: String, val score: Int)
+
+internal fun List<MatchParticipantState>.toMatchRankings(): List<MatchRanking> {
+    val ordered = sortedByDescending { it.score }
+    var rank = 0
+    return ordered.mapIndexed { index, entry ->
+        if (index == 0 || entry.score != ordered[index - 1].score) rank = index + 1
+        MatchRanking(rank, entry.playerId, entry.nickname, entry.score)
+    }
+}

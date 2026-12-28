@@ -7,11 +7,15 @@ import com.quizstriker.match.dto.MatchResponse
 import com.quizstriker.match.dto.MatchStartResponse
 import com.quizstriker.match.dto.MatchStateResponse
 import com.quizstriker.match.service.MatchService
+import com.quizstriker.match.service.MatchUpdates
 import com.quizstriker.match.service.MatchStartService
 import com.quizstriker.match.service.MatchStateService
 import com.quizstriker.player.controller.CurrentPlayerId
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -27,6 +31,7 @@ class MatchController(
     private val matches: MatchService,
     private val starting: MatchStartService,
     private val states: MatchStateService,
+    private val updates: MatchUpdates,
 ) {
     @GetMapping
     fun list(
@@ -56,6 +61,13 @@ class MatchController(
     @PostMapping("/{matchId}/start")
     fun start(@PathVariable("matchId") matchId: Long, @CurrentPlayerId playerId: Long): MatchStartResponse =
         starting.start(playerId, matchId)
+
+    @GetMapping("/{matchId}/events", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
+    fun events(
+        @PathVariable("matchId") matchId: Long,
+        @CurrentPlayerId playerId: Long,
+        @AuthenticationPrincipal jwt: Jwt,
+    ): SseEmitter = updates.subscribe(matchId, playerId, requireNotNull(jwt.expiresAt))
 
     @GetMapping("/{matchId}/state")
     fun state(@PathVariable("matchId") matchId: Long, @CurrentPlayerId playerId: Long): MatchStateResponse =

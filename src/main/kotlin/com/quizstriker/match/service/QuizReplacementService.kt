@@ -9,6 +9,7 @@ import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.repository.QuizResultRepository
 import com.quizstriker.quiz.repository.QuizRepository
 import org.springframework.data.domain.PageRequest
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -23,6 +24,7 @@ class QuizReplacementService(
     private val results: QuizResultRepository,
     private val quizzes: QuizRepository,
     private val clock: Clock,
+    private val events: ApplicationEventPublisher,
 ) {
     @Transactional
     fun replace(matchId: Long, matchQuizId: Long) {
@@ -42,6 +44,7 @@ class QuizReplacementService(
                 val participantCount = participants.countByMatch_Id(matchId)
                 if (participantCount == 0L || failures != participantCount) return
                 previous.markUnsolved()
+                events.publishEvent(MatchChanged(matchId))
             }
             MatchQuizStatus.SOLVED -> {
                 val solvedAt = requireNotNull(previous.solvedAt)
@@ -53,6 +56,7 @@ class QuizReplacementService(
         val next = quizzes.findUnusedByDifficulty(matchId, previous.quiz.difficulty, PageRequest.of(0, 1)).firstOrNull()
             ?: return
         matchQuizzes.save(MatchQuiz(match, next, previous.boardPosition))
+        if (previous.status == MatchQuizStatus.SOLVED) events.publishEvent(MatchChanged(matchId))
     }
 
     companion object {
