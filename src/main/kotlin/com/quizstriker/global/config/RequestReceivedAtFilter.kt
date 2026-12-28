@@ -21,7 +21,12 @@ class RequestReceivedAtFilter(
         val answerPath = if (request.method == "POST") ANSWER_PATH.matchEntire(path) else null
         val matchId = answerPath?.groupValues?.get(1)?.toLongOrNull()
         val resultId = answerPath?.groupValues?.get(2)?.toLongOrNull()
-        val pending = if (matchId != null && resultId != null) pendingAnswers.register(matchId, resultId) else null
+        val hasAuthCookie = request.cookies?.any { it.name == SecurityConfig.AUTH_COOKIE && it.value.isNotBlank() } == true
+        val pending = if (matchId != null && resultId != null && hasAuthCookie) {
+            pendingAnswers.register(matchId, resultId)
+        } else {
+            null
+        }
         request.setAttribute(RECEIVED_AT_ATTRIBUTE, pending?.receivedAt ?: clock.instant())
         try {
             filterChain.doFilter(request, response)

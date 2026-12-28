@@ -2,6 +2,7 @@ package com.quizstriker.match
 
 import com.quizstriker.match.repository.MatchRepository
 import com.quizstriker.match.service.MatchFinishService
+import com.quizstriker.match.service.PendingQuizAnswers
 import com.quizstriker.testing.sendWithCsrfAsync
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -23,6 +24,27 @@ class MatchFinishApiPersistenceTest : GameplayApiTestSupport() {
 
     @Autowired
     private lateinit var transactions: PlatformTransactionManager
+
+    @Autowired
+    private lateinit var pendingAnswers: PendingQuizAnswers
+
+    @Test
+    fun `진행 중 풀이와 무관한 요청이 게임 종료를 보류하지 않는다`() {
+        val game = startGame()
+        val deadline = initialTime.plusSeconds(180)
+        clock.set(deadline.minusMillis(100))
+        val selected = selectQuiz(game.host, game.id, quizIds(game.id).first())
+        val unrelated = pendingAnswers.register(game.id, Long.MAX_VALUE)
+        try {
+            clock.set(deadline)
+            assertNull(finish.finish(game.id))
+            assertEquals("FINISHED", matchStatus(game.id))
+            val resultId = selected.get("quizResultId").asLong()
+            assertEquals("TIMEOUT", jdbc.queryForObject("SELECT result_type FROM quiz_results WHERE id = ?", String::class.java, resultId))
+        } finally {
+            pendingAnswers.remove(unrelated)
+        }
+    }
 
     @Test
     fun `마감 전 수신된 답변을 반영한 뒤 나머지 풀이를 종료한다`() {

@@ -27,11 +27,12 @@ class MatchFinishService(
         val deadline = requireNotNull(match.submissionDeadline()).toInstant(ZoneOffset.UTC)
         val now = clock.instant()
         if (now.isBefore(deadline)) return deadline
-        // 락을 아직 얻지 못한 마감 전 HTTP 요청도 채점을 마칠 기회를 보장한다.
-        if (!pendingAnswers.canFinish(matchId, deadline)) return now.plusMillis(100)
+        val solving = results.findAllByMatchParticipant_Match_IdAndResultType(matchId, QuizResultType.SOLVING)
+        val solvingIds = solving.mapTo(mutableSetOf()) { requireNotNull(it.id) }
+        // 이 매치의 진행 중 풀이를 바꿀 수 있는 마감 전 요청을 기다린다.
+        if (!pendingAnswers.canFinish(matchId, solvingIds, deadline)) return now.plusMillis(100)
 
-        results.findAllByMatchParticipant_Match_IdAndResultType(matchId, QuizResultType.SOLVING)
-            .forEach { it.recordTimeout() }
+        solving.forEach { it.recordTimeout() }
         match.finish(LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS))
         return null
     }

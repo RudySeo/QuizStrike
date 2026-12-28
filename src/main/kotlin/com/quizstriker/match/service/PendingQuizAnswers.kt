@@ -30,7 +30,8 @@ class PendingQuizAnswers(private val clock: Clock) {
         !clock.instant().isBefore(cutoff) && active[resultId].orEmpty().none { it.receivedAt.isBefore(cutoff) }
 
     @Synchronized
-    fun canFinish(matchId: Long, cutoff: Instant): Boolean =
-        !clock.instant().isBefore(cutoff) &&
-            active.values.none { receipts -> receipts.any { it.matchId == matchId && it.receivedAt.isBefore(cutoff) } }
+    fun canFinish(matchId: Long, solvingIds: Set<Long>, cutoff: Instant): Boolean =
+        !clock.instant().isBefore(cutoff) && solvingIds.none { resultId ->
+            active[resultId].orEmpty().any { it.matchId == matchId && it.receivedAt.isBefore(cutoff) }
+        }
 }
