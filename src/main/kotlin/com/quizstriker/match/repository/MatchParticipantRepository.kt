@@ -13,6 +13,9 @@ interface MatchParticipantRepository : JpaRepository<MatchParticipant, Long> {
     fun existsByPlayer_IdAndMatch_StatusIn(playerId: Long, statuses: Collection<MatchStatus>): Boolean
     fun existsByMatch_IdAndPlayer_Id(matchId: Long, playerId: Long): Boolean
     fun countByMatch_Id(matchId: Long): Long
+
+    @Query("select count(p.id) from MatchParticipant p where p.player.id = :playerId and p.match.startedAt is not null")
+    fun countStartedMatches(@Param("playerId") playerId: Long): Long
     fun findByMatch_IdAndPlayer_Id(matchId: Long, playerId: Long): MatchParticipant?
     fun findFirstByMatch_IdAndPlayer_IdNotOrderByCreatedAtAscIdAsc(matchId: Long, playerId: Long): MatchParticipant?
 

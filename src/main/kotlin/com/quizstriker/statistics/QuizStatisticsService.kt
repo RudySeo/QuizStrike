@@ -3,8 +3,6 @@ package com.quizstriker.statistics
 import com.quizstriker.quiz.repository.QuizRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.math.BigDecimal
-import java.math.RoundingMode
 
 @Service
 class QuizStatisticsService(private val quizzes: QuizRepository) {
@@ -27,8 +25,4 @@ class QuizStatisticsService(private val quizzes: QuizRepository) {
             failureRate = percentage(failures, total),
         )
     }
-
-    private fun percentage(count: Long, total: Long): BigDecimal? =
-        if (total == 0L) null else BigDecimal.valueOf(count).movePointRight(2)
-            .divide(BigDecimal.valueOf(total), 1, RoundingMode.HALF_UP)
 }

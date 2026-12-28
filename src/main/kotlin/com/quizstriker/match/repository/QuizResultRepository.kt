@@ -3,6 +3,7 @@ package com.quizstriker.match.repository
 import com.quizstriker.match.domain.QuizResult
 import com.quizstriker.match.domain.QuizResultType
 import com.quizstriker.match.dto.QuizResultSummary
+import com.quizstriker.statistics.PlayerDifficultyOutcomeCounts
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -41,4 +42,26 @@ interface QuizResultRepository : JpaRepository<QuizResult, Long> {
         """,
     )
     fun findResultSummaries(@Param("participantId") participantId: Long): List<QuizResultSummary>
+
+    @Query(
+        """
+        select new com.quizstriker.statistics.PlayerDifficultyOutcomeCounts(
+            r.matchQuiz.quiz.difficulty,
+            count(case when r.resultType in (
+                com.quizstriker.match.domain.QuizResultType.BEST,
+                com.quizstriker.match.domain.QuizResultType.GOOD
+            ) then r.id else null end),
+            count(case when r.resultType in (
+                com.quizstriker.match.domain.QuizResultType.WRONG_LIMIT,
+                com.quizstriker.match.domain.QuizResultType.TIMEOUT,
+                com.quizstriker.match.domain.QuizResultType.GIVE_UP
+            ) then r.id else null end)
+        )
+        from QuizResult r
+        where r.matchParticipant.player.id = :playerId
+          and r.resultType <> com.quizstriker.match.domain.QuizResultType.SOLVING
+        group by r.matchQuiz.quiz.difficulty
+        """,
+    )
+    fun findPlayerDifficultyOutcomeCounts(@Param("playerId") playerId: Long): List<PlayerDifficultyOutcomeCounts>
 }
