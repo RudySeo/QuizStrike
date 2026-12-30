@@ -48,6 +48,16 @@ curl -fsS http://localhost:8080/api/health
 
 게임을 시작하려면 `quizzes` 테이블에 방의 문제 수와 난이도별 배분을 충족하는 원본 퀴즈가 있어야 합니다. 새 DB에는 퀴즈가 자동으로 적재되지 않습니다. 배분 기준은 [요구사항 BR-04](docs/requirements.md#br-04-난이도별-문제-배분)를 참고하세요.
 
+## Swagger UI로 API 테스트
+
+로컬 실행에 필요한 환경 변수를 설정한 뒤 `API_DOCS_ENABLED=true ./gradlew bootRun`으로 실행합니다. [Swagger UI](http://localhost:8080/swagger-ui.html)와 [OpenAPI JSON](http://localhost:8080/v3/api-docs)을 확인할 수 있습니다.
+
+1. `GET /api/csrf`에서 `Try it out`을 실행하고 응답의 `token`을 복사합니다. 상단 `Authorize`에서 `csrfHeader` 값에 붙여 넣습니다.
+2. `POST /api/players`로 가입하거나 `POST /api/players/login`으로 로그인합니다. 인증 쿠키는 같은 출처의 브라우저 요청에 자동으로 포함되므로 `cookieAuth`를 수동으로 입력할 필요가 없습니다.
+3. `GET /api/players/me`로 로그인 상태를 확인합니다. 쓰기 요청 전에 `GET /api/csrf`를 다시 호출해 `csrfHeader` 값을 갱신합니다. 예를 들어 `POST /api/matches`에 `{"maxPlayers":"TWO_2","quizCount":"NINE_9"}`를 보내 게임방을 만들 수 있습니다.
+
+Swagger 문서는 기본적으로 비활성화되어 있습니다.
+
 ## API 사용 흐름
 
 1. `GET /api/csrf`를 호출하고 응답의 CSRF 쿠키, `headerName`, `token`을 보관합니다.

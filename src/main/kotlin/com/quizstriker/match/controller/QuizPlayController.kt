@@ -7,6 +7,7 @@ import com.quizstriker.match.dto.QuizAnswerResponse
 import com.quizstriker.match.dto.QuizSelectionResponse
 import com.quizstriker.match.service.QuizPlayService
 import com.quizstriker.player.controller.CurrentPlayerId
+import io.swagger.v3.oas.annotations.Parameter
 import jakarta.validation.Valid
 import org.springframework.http.MediaType
 import org.springframework.web.bind.annotation.PathVariable
@@ -41,7 +42,7 @@ class QuizPlayController(private val quizPlay: QuizPlayService) {
         @PathVariable("matchId") matchId: Long,
         @PathVariable("quizResultId") quizResultId: Long,
         @Valid @RequestBody body: QuizAnswerRequest,
-        @RequestAttribute(RequestReceivedAtFilter.RECEIVED_AT_ATTRIBUTE) receivedAt: Instant,
+        @Parameter(hidden = true) @RequestAttribute(RequestReceivedAtFilter.RECEIVED_AT_ATTRIBUTE) receivedAt: Instant,
         @CurrentPlayerId playerId: Long,
     ): QuizAnswerResponse = quizPlay.submit(
         playerId,

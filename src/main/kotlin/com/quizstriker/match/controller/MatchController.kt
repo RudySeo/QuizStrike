@@ -11,6 +11,7 @@ import com.quizstriker.match.service.MatchUpdates
 import com.quizstriker.match.service.MatchStartService
 import com.quizstriker.match.service.MatchStateService
 import com.quizstriker.player.controller.CurrentPlayerId
+import io.swagger.v3.oas.annotations.Parameter
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -66,7 +67,7 @@ class MatchController(
     fun events(
         @PathVariable("matchId") matchId: Long,
         @CurrentPlayerId playerId: Long,
-        @AuthenticationPrincipal jwt: Jwt,
+        @Parameter(hidden = true) @AuthenticationPrincipal jwt: Jwt,
     ): SseEmitter = updates.subscribe(matchId, playerId, requireNotNull(jwt.expiresAt))
 
     @GetMapping("/{matchId}/state")

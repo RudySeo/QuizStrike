@@ -43,6 +43,7 @@ class SecurityConfig {
         http: HttpSecurity,
         decoder: NimbusJwtDecoder,
         @Value("\${quizstriker.auth.cookie-secure}") secureCookie: Boolean,
+        @Value("\${springdoc.api-docs.enabled:false}") apiDocsEnabled: Boolean,
     ): SecurityFilterChain {
         val routes = PathPatternRequestMatcher.withDefaults()
         val publicRoutes = OrRequestMatcher(
@@ -78,7 +79,12 @@ class SecurityConfig {
             .authorizeHttpRequests {
                 it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                     .requestMatchers(publicRoutes).permitAll()
-                    .anyRequest().authenticated()
+                if (apiDocsEnabled) {
+                    // 테스트 문서와 UI 리소스만 공개하고 게임 API는 기존 인증 규칙을 적용한다.
+                    it.requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/v3/api-docs.yaml")
+                        .permitAll()
+                }
+                it.anyRequest().authenticated()
             }
             .addFilterAt(authentication, BearerTokenAuthenticationFilter::class.java)
             .build()

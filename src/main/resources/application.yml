@@ -21,3 +21,10 @@ quizstriker:
   auth:
     signing-key: ${JWT_SIGNING_KEY:}
     cookie-secure: ${AUTH_COOKIE_SECURE:true}
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
+  paths-to-match: /api/**
