@@ -1,12 +1,16 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiErrorMessage, getMatchState, type MatchState } from "./quizStrikeApi";
 
-const stateEvents = ["ready", "participants-changed", "match-started", "match-finished"];
+const stateEvents = [
+  "ready", "participants-changed", "match-started", "quiz-state-changed", "quiz-replaced", "score-changed", "match-finished",
+];
 
 export function useMatchState(matchId: string, enabled: boolean) {
-  const [match, setMatch] = useState<MatchState | null>(null);
+  const [snapshot, setSnapshot] = useState<{ match: MatchState; receivedAt: number } | null>(null);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<{ message: string; status?: number } | null>(null);
+  const refreshRef = useRef<(() => Promise<void>) | null>(null);
+  const refreshMatch = useCallback(async () => { await refreshRef.current?.(); }, []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -17,7 +21,7 @@ export function useMatchState(matchId: string, enabled: boolean) {
     let retryTimer: number | undefined;
     let stopped = false;
     let streamReady = false;
-    let fetching = false;
+    let fetchInProgress: Promise<void> | undefined;
     let queued = false;
 
     function stop() {
@@ -31,27 +35,35 @@ export function useMatchState(matchId: string, enabled: boolean) {
     async function refresh() {
       if (stopped) return;
       queued = true;
-      if (fetching) return;
-      fetching = true;
+      if (fetchInProgress) return fetchInProgress;
+      fetchInProgress = fetchSnapshots();
+      try {
+        await fetchInProgress;
+      } finally {
+        fetchInProgress = undefined;
+      }
+    }
 
+    async function fetchSnapshots() {
       // 상태를 조회하는 동안 이벤트가 오면 응답이 끝난 뒤 한 번 더 조회한다.
       while (queued && !stopped) {
         queued = false;
         try {
-          const snapshot = await getMatchState(matchId, controller.signal);
+          const match = await getMatchState(matchId, controller.signal);
           if (stopped) return;
           window.clearTimeout(retryTimer);
           retryTimer = undefined;
-          setMatch(snapshot);
+          setSnapshot({ match, receivedAt: performance.now() });
           setError(null);
           setConnected(streamReady);
+          if (match.status === "FINISHED") stop();
         } catch (cause) {
           if (stopped) return;
           const status = cause instanceof ApiError ? cause.status : undefined;
           setError({ status, message: apiErrorMessage(cause, "게임방 상태를 불러오지 못했어요.") });
           if (status === 401 || status === 403 || status === 404) {
             setConnected(false);
-            setMatch(null);
+            setSnapshot(null);
             stop();
           } else if (retryTimer === undefined) {
             retryTimer = window.setTimeout(() => {
@@ -61,7 +73,6 @@ export function useMatchState(matchId: string, enabled: boolean) {
           }
         }
       }
-      fetching = false;
     }
 
     function connect() {
@@ -87,10 +98,14 @@ export function useMatchState(matchId: string, enabled: boolean) {
       };
     }
 
+    refreshRef.current = refresh;
     connect();
     void refresh();
-    return stop;
+    return () => {
+      refreshRef.current = null;
+      stop();
+    };
   }, [matchId, enabled]);
 
-  return { match, connected, error };
+  return { snapshot, connected, error, refresh: refreshMatch };
 }

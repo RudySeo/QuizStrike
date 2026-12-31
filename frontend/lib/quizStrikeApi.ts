@@ -11,6 +11,35 @@ export type MatchFilters = {
 
 export type Player = { id: number; nickname: string };
 type MatchStatus = "WAITING" | "RUNNING" | "FINISHED";
+export type Difficulty = "EASY" | "MEDIUM" | "HARD" | "HARDEST";
+export type QuizResultType = "SOLVING" | "BEST" | "GOOD" | "WRONG_LIMIT" | "TIMEOUT" | "GIVE_UP";
+
+export type BoardCell = {
+  matchQuizId: number;
+  boardPosition: number;
+  difficulty: Difficulty;
+  status: "OPEN" | "SOLVED" | "UNSOLVED";
+  solvingCount: number;
+  myResultType: QuizResultType | null;
+};
+
+export type ActiveQuiz = {
+  quizResultId: number;
+  matchQuizId: number;
+  question: string;
+  difficulty: Difficulty;
+  expiresAt: string;
+  wrongCount: number;
+  nextAttemptNo: number;
+};
+
+export type AnswerAttempt = { attemptNo: number; answer: string };
+
+type QuizAnswer = {
+  resultType: QuizResultType;
+  wrongCount: number;
+  earnedScore: number;
+};
 
 export type MatchSummary = MatchFilters & {
   id: number;
@@ -22,8 +51,13 @@ export type MatchSummary = MatchFilters & {
 export type MatchState = MatchFilters & {
   id: number;
   hostPlayerId: number;
-  participants: { playerId: number; nickname: string }[];
+  participants: { playerId: number; nickname: string; score: number }[];
   status: MatchStatus;
+  endsAt: string | null;
+  remainingMillis: number;
+  board: BoardCell[];
+  activeQuiz: ActiveQuiz | null;
+  rankings: { rank: number; playerId: number; nickname: string; score: number }[] | null;
 };
 
 type MatchResponse<T extends MatchFilters> = Omit<T, keyof MatchFilters> & {
@@ -44,12 +78,25 @@ const messages = new Map([
   ["Only a waiting match can be joined.", "대기 중인 게임방에만 입장할 수 있어요."],
   ["Only a waiting match can be left.", "대기 중인 게임방에서만 퇴장할 수 있어요."],
   ["Player does not participate in this match.", "현재 이 게임방에 참가하고 있지 않아요."],
+  ["Only the host can start the match.", "방장만 게임을 시작할 수 있어요."],
+  ["Match must be full before starting.", "정원이 찬 뒤 게임을 시작할 수 있어요."],
+  ["Only a waiting match can be started.", "이미 시작했거나 종료된 게임이에요."],
+  ["The match is not accepting gameplay requests at this time.", "게임의 제출 시간이 끝났어요."],
+  ["This quiz has already been attempted.", "이미 풀이를 시도한 문제예요."],
+  ["This quiz is no longer available for selection.", "현재 보드에서 선택할 수 없는 문제예요."],
+  ["Player is already solving a quiz.", "이미 풀이 중인 문제가 있어요."],
+  ["This is not the next available answer attempt.", "이미 다른 시도가 처리됐어요. 현재 풀이를 다시 확인해 주세요."],
+  ["This quiz is no longer available for answering.", "이 문제의 답변 제출이 마감됐어요."],
+  ["This quiz is no longer available to give up.", "이미 풀이가 끝났어요."],
 ]);
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
     const message = error.detail && messages.get(error.detail);
     if (message) return message;
+    if (error.status === 409 && error.detail?.startsWith("Not enough ") && error.detail.includes(" quizzes:")) {
+      return "선택한 문제 수를 출제하기에 퀴즈가 부족해요.";
+    }
     if (error.status === 401) return "로그인이 필요해요.";
     if (error.status === 403) return "이 요청을 처리할 권한이 없어요.";
     if (error.status === 404) return "게임방을 찾을 수 없어요.";
@@ -118,6 +165,22 @@ export async function joinMatch(matchId: number): Promise<void> {
 
 export async function leaveMatch(matchId: string): Promise<void> {
   await post(`/api/matches/${matchId}/leave`);
+}
+
+export async function startMatch(matchId: string): Promise<void> {
+  await post(`/api/matches/${matchId}/start`);
+}
+
+export async function selectQuiz(matchId: string, matchQuizId: number): Promise<void> {
+  await post(`/api/matches/${matchId}/quizzes/${matchQuizId}/select`);
+}
+
+export async function submitAnswer(matchId: string, quizResultId: number, attempt: AnswerAttempt): Promise<QuizAnswer> {
+  return (await post(`/api/matches/${matchId}/quiz-results/${quizResultId}/answers`, attempt)).json();
+}
+
+export async function giveUpQuiz(matchId: string, quizResultId: number): Promise<{ resultType: "GIVE_UP" | "TIMEOUT" }> {
+  return (await post(`/api/matches/${matchId}/quiz-results/${quizResultId}/give-up`)).json();
 }
 
 export async function getMatchState(matchId: string, signal: AbortSignal): Promise<MatchState> {
