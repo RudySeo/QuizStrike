@@ -1,13 +1,19 @@
-import Link from "next/link";
-import { type PreviewMatch, previewPlayers } from "../lib/previewMatches";
-import { Avatar } from "./Avatar";
+import type { MatchSummary } from "../lib/quizStrikeApi";
 import button from "./Button.module.css";
 import styles from "./RoomCard.module.css";
 
-export function RoomCard({ match }: { match: PreviewMatch }) {
-  const host = previewPlayers[match.hostId];
-  const participantCount = match.participantIds.length;
+type RoomCardProps = {
+  match: MatchSummary;
+  canReenter: boolean;
+  disabled: boolean;
+  joining: boolean;
+  onJoin: (matchId: number) => Promise<void>;
+};
+
+export function RoomCard({ match, canReenter, disabled, joining, onJoin }: RoomCardProps) {
+  const { participantCount } = match;
   const isFull = participantCount === match.maxPlayers;
+  const action = isFull ? "기존 참가자 재입장" : "입장";
 
   return (
     <article className={styles.card}>
@@ -16,10 +22,6 @@ export function RoomCard({ match }: { match: PreviewMatch }) {
         <span className={isFull ? styles.full : styles.available}>
           {isFull ? "정원 마감" : "입장 가능"}
         </span>
-      </div>
-      <div className={styles.host}>
-        <Avatar {...host} />
-        <span><span className={styles.hostLabel}>방장</span> {host.nickname}</span>
       </div>
       <div className={styles.capacity}>
         <span>참가 인원</span>
@@ -30,17 +32,15 @@ export function RoomCard({ match }: { match: PreviewMatch }) {
       </div>
       <div className={styles.footer}>
         <span>{match.quizCount}문제</span>
-        {isFull ? (
-          <button type="button" className={button.button} disabled>입장 마감</button>
-        ) : (
-          <Link
-            href={`/matches/${match.id}`}
-            aria-label={`${match.id}번 게임방 입장`}
-            className={`${button.button} ${button.secondary}`}
-          >
-            입장 <span aria-hidden="true">→</span>
-          </Link>
-        )}
+        <button
+          type="button"
+          className={`${button.button} ${button.secondary}`}
+          aria-label={`${match.id}번 게임방 ${isFull && !canReenter ? "입장 마감" : action}`}
+          disabled={disabled || (isFull && !canReenter)}
+          onClick={() => void onJoin(match.id)}
+        >
+          {joining ? "입장 중…" : isFull && !canReenter ? "입장 마감" : action}
+        </button>
       </div>
     </article>
   );

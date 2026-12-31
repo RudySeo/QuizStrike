@@ -1,7 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { usePlayerSession } from "./PlayerSession";
 import styles from "./AppHeader.module.css";
 
 export function AppHeader() {
+  const { session } = usePlayerSession();
   return (
     <header className={styles.header}>
       <div className={`page ${styles.inner}`}>
@@ -11,7 +15,11 @@ export function AppHeader() {
         </Link>
         <nav aria-label="주 메뉴" className={styles.navigation}>
           <Link href="/">게임방</Link>
-          <Link href="/login" className={styles.signIn}>로그인</Link>
+          {session.status === "authenticated" ? (
+            <span className={styles.nickname} title={session.player.nickname}>{session.player.nickname}</span>
+          ) : session.status !== "loading" && (
+            <Link href="/login" className={styles.signIn}>로그인</Link>
+          )}
         </nav>
       </div>
     </header>

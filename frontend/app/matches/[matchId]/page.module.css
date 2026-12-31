@@ -17,6 +17,11 @@
 }
 
 .title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
   margin-block: 15px 22px;
 }
 
@@ -141,6 +146,21 @@
 .details dt,
 .note {
   color: var(--muted);
+}
+
+.connection {
+  margin-bottom: 12px;
+  font-size: 0.875rem;
+}
+
+.signIn {
+  color: var(--primary);
+  font-weight: 750;
+  text-decoration: underline;
+}
+
+.retry {
+  margin-top: 10px;
 }
 
 .details dd {

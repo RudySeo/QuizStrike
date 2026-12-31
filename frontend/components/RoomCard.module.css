@@ -46,20 +46,6 @@
   color: var(--muted);
 }
 
-.host {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 0.875rem;
-  font-weight: 750;
-}
-
-.hostLabel {
-  margin-inline-end: 3px;
-  color: var(--muted);
-  font-weight: 500;
-}
-
 .capacity,
 .footer {
   color: var(--muted);
@@ -88,8 +74,4 @@
 
 .footer {
   padding-top: 4px;
-}
-
-.footer a {
-  gap: 6px;
 }

@@ -57,3 +57,10 @@
   border-radius: 9px;
   color: var(--text);
 }
+
+.nickname {
+  max-width: clamp(72px, 24vw, 200px);
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}

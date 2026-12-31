@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AppHeader } from "../components/AppHeader";
+import { PlayerSession } from "../components/PlayerSession";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,8 +13,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko">
       <body>
-        <AppHeader />
-        {children}
+        <PlayerSession>
+          <AppHeader />
+          {children}
+        </PlayerSession>
       </body>
     </html>
   );

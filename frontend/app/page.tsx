@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { RoomCard } from "../components/RoomCard";
-import button from "../components/Button.module.css";
-import { playerOptions, previewMatches, quizOptions } from "../lib/previewMatches";
+import { playerOptions, quizOptions } from "../lib/quizStrikeApi";
+import { LobbyRooms } from "./LobbyRooms";
 import styles from "./page.module.css";
 
 const defaultPlayers = 4;
@@ -13,7 +12,6 @@ export default async function LobbyPage({ searchParams }: { searchParams: LobbyS
   const query = await searchParams;
   const maxPlayers = playerOptions.find((option) => String(option) === query.players) ?? defaultPlayers;
   const quizCount = quizOptions.find((option) => String(option) === query.quizzes) ?? defaultQuizzes;
-  const matches = previewMatches.filter((match) => match.maxPlayers === maxPlayers && match.quizCount === quizCount);
 
   return (
     <main className={`page ${styles.main}`}>
@@ -63,22 +61,7 @@ export default async function LobbyPage({ searchParams }: { searchParams: LobbyS
         </div>
       </section>
 
-      <section className={styles.rooms} aria-labelledby="room-list-title">
-        <div className={styles.roomHeading}>
-          <div className={styles.roomTitle}>
-            <h2 id="room-list-title">대기 중인 게임방</h2>
-            <span>{matches.length}개</span>
-          </div>
-          <button type="button" className={button.button} disabled>+ 게임방 만들기</button>
-        </div>
-        {matches.length ? (
-          <div className={styles.roomGrid}>
-            {matches.map((match) => <RoomCard key={match.id} match={match} />)}
-          </div>
-        ) : (
-          <p className={styles.empty}>선택한 조건에 맞는 게임방이 없어요.</p>
-        )}
-      </section>
+      <LobbyRooms maxPlayers={maxPlayers} quizCount={quizCount} />
     </main>
   );
 }
