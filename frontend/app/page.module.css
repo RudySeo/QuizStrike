@@ -1,0 +1,203 @@
+.main {
+  padding-block: 28px 64px;
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  min-height: 214px;
+  align-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid #dde3ff;
+  border-radius: 23px;
+  background: linear-gradient(109deg, #f0f3ff 13%, #e2e8ff 100%);
+}
+
+.heroContent {
+  position: relative;
+  z-index: 1;
+}
+
+.gameInfo {
+  margin-bottom: 8px;
+  color: #3549b8;
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.hero h1 {
+  font-size: clamp(2.25rem, 5vw, 3.1rem);
+  line-height: 1.13;
+  letter-spacing: -0.065em;
+}
+
+.hero h1 + p {
+  margin-top: 13px;
+  color: var(--muted);
+  font-size: 0.975rem;
+  word-break: keep-all;
+}
+
+.heroBoard {
+  position: absolute;
+  inset: 45% -18px auto auto;
+  display: grid;
+  grid-template-columns: repeat(4, 58px);
+  gap: 9px;
+  rotate: -18deg;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.heroBoard span {
+  aspect-ratio: 1;
+  border: 1px solid #d4ddfc;
+  border-radius: 13px;
+  background: #edf1ff;
+}
+
+.heroBoard span:nth-child(3n + 1) {
+  background: #ced8ff;
+}
+
+.heroBoard span:nth-child(3),
+.heroBoard span:nth-child(6) {
+  border-color: #a7b5f7;
+  background: #aebcfb;
+}
+
+.filters {
+  margin-top: 20px;
+  padding: 15px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.filterGroups,
+.filterGroup,
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.filterGroups {
+  gap: 12px 24px;
+}
+
+.filterGroup {
+  gap: 8px 12px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.filterGroup + .filterGroup {
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 24px;
+}
+
+.options {
+  gap: 4px;
+}
+
+.options a {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.options a:hover,
+.options a[aria-current] {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.rooms {
+  margin-top: 25px;
+}
+
+.roomHeading,
+.roomTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.roomHeading {
+  justify-content: space-between;
+  margin-bottom: 13px;
+}
+
+.roomTitle h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+}
+
+.roomTitle span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.roomGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.empty {
+  padding: 38px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (max-width: 800px) {
+  .roomGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .main {
+    padding-top: 16px;
+  }
+
+  .hero {
+    min-height: 180px;
+  }
+
+  .heroBoard {
+    opacity: 0.35;
+    inset-inline-end: -132px;
+  }
+
+  .filters {
+    padding-inline: 12px;
+  }
+
+  .filterGroups {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .filterGroup + .filterGroup {
+    border: 0;
+    padding-inline-start: 0;
+  }
+
+  .roomGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

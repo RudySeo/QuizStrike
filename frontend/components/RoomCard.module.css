@@ -1,0 +1,95 @@
+.card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.card:focus-within {
+  border-color: var(--primary);
+}
+
+.heading,
+.capacity,
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+
+.heading h3 {
+  margin: 0;
+  letter-spacing: -0.025em;
+  font-size: 1.1rem;
+}
+
+.available,
+.full {
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.available {
+  background: #e8f7ee;
+  color: #14613f;
+}
+
+.full {
+  background: #f0f2f7;
+  color: var(--muted);
+}
+
+.host {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.hostLabel {
+  margin-inline-end: 3px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.capacity,
+.footer {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.capacity strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  height: 5px;
+  margin-top: -7px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e9edfa;
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #5468e6;
+}
+
+.footer {
+  padding-top: 4px;
+}
+
+.footer a {
+  gap: 6px;
+}

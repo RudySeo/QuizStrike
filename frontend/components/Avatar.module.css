@@ -1,0 +1,30 @@
+.avatar {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.indigo {
+  background: #e9edff;
+  color: #3448bc;
+}
+
+.mint {
+  background: #e4f6ef;
+  color: #12684e;
+}
+
+.orange {
+  background: #fff1e2;
+  color: #95441e;
+}
+
+.purple {
+  background: #f1eafa;
+  color: #6d3da6;
+}

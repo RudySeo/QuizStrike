@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light;
+  --background: #f7f8fc;
+  --surface: #fff;
+  --text: #17203a;
+  --muted: #526079;
+  --border: #dfe4ee;
+  --primary: #3448d5;
+  --primary-hover: #283bb8;
+  --primary-soft: #edf0ff;
+  --radius: 18px;
+  --page-width: 1120px;
+  --page-gutter: clamp(16px, 4vw, 40px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--background);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.page {
+  width: 100%;
+  max-width: calc(var(--page-width) + 2 * var(--page-gutter));
+  padding-inline: var(--page-gutter);
+  margin-inline: auto;
+}

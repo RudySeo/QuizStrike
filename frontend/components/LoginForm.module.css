@@ -1,0 +1,33 @@
+.form {
+  display: grid;
+  gap: 17px;
+  margin-top: 25px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid #cbd3e3;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.field input::placeholder {
+  color: #617089;
+}
+
+.form button {
+  min-height: 46px;
+  margin-top: 4px;
+}
