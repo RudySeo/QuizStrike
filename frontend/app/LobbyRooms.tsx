@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import button from "../components/Button.module.css";
 import { CreateMatchDialog } from "../components/CreateMatchDialog";
 import { usePlayerSession } from "../components/PlayerSession";
@@ -13,7 +13,7 @@ type RoomsResult =
   | { key: string; matches: MatchSummary[] }
   | { key: string; error: string };
 
-export function LobbyRooms({ maxPlayers, quizCount, showAll }: MatchFilters & { showAll: boolean }) {
+export function LobbyRooms({ maxPlayers, quizCount, showAll, children }: MatchFilters & { showAll: boolean; children: ReactNode }) {
   const router = useRouter();
   const { session, setPlayer } = usePlayerSession();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -106,12 +106,13 @@ export function LobbyRooms({ maxPlayers, quizCount, showAll }: MatchFilters & { 
       <div className={styles.roomHeading}>
         <div className={styles.roomTitle}>
           <h2 id="room-list-title">대기 중인 게임방</h2>
-          {current && "matches" in current && <span>{current.matches.length}개</span>}
+          {current && "matches" in current && <span aria-live="polite">{current.matches.length}개</span>}
         </div>
         <button type="button" className={`${button.button} ${button.primary}`} onClick={openCreateDialog} disabled={actionsDisabled}>
-          + 게임방 만들기
+          게임방 만들기
         </button>
       </div>
+      {children}
       {joinError && <p role="alert" className={`error-message ${styles.actionError}`}>{joinError}</p>}
       {!current ? (
         <p className={styles.empty} role="status">게임방을 불러오는 중이에요.</p>

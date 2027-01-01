@@ -1,6 +1,6 @@
 .card {
   display: grid;
-  gap: 14px;
+  gap: 11px;
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--border);
@@ -13,12 +13,15 @@
 }
 
 .heading,
-.capacity,
-.footer {
+.meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 7px;
+}
+
+.heading {
+  flex-wrap: wrap;
 }
 
 .heading h3 {
@@ -46,20 +49,19 @@
   color: var(--muted);
 }
 
-.capacity,
-.footer {
+.meta {
+  justify-content: flex-start;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.capacity strong {
+.meta strong {
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .track {
   height: 5px;
-  margin-top: -7px;
   overflow: hidden;
   border-radius: 20px;
   background: #e9edfa;
@@ -72,6 +74,6 @@
   background: #5468e6;
 }
 
-.footer {
-  padding-top: 4px;
+.join {
+  width: 100%;
 }

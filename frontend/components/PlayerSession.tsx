@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { ApiError, getCurrentPlayer, type Player } from "../lib/quizStrikeApi";
 
 type Session =
@@ -33,9 +33,9 @@ export function PlayerSession({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, []);
 
-  function setPlayer(player: Player | null) {
+  const setPlayer = useCallback((player: Player | null) => {
     setSession(player ? { status: "authenticated", player } : { status: "guest" });
-  }
+  }, []);
 
   return (
     <PlayerSessionContext.Provider value={{ session, setPlayer }}>

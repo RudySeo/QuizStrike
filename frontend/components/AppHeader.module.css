@@ -52,8 +52,14 @@
   flex-shrink: 0;
 }
 
-.navigation a:hover {
+.navigation a:hover,
+.navigation a[aria-current] {
   color: var(--primary);
+}
+
+.navigation a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .signIn,
@@ -94,9 +100,17 @@
   text-align: right;
 }
 
-@media (max-width: 450px) {
+@media (max-width: 480px) {
+  .inner {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-block: 8px;
+  }
+
   .navigation {
-    gap: 8px;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 10px;
   }
 
   .account {

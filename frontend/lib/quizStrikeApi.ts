@@ -14,6 +14,20 @@ type MatchStatus = "WAITING" | "RUNNING" | "FINISHED";
 export type Difficulty = "EASY" | "MEDIUM" | "HARD" | "HARDEST";
 export type QuizResultType = "SOLVING" | "BEST" | "GOOD" | "WRONG_LIMIT" | "TIMEOUT" | "GIVE_UP";
 
+export const difficultyLabels: Record<Difficulty, string> = {
+  HARDEST: "최상", HARD: "상", MEDIUM: "중", EASY: "하",
+};
+
+export type PlayerStatistics = {
+  totalMatches: number;
+  difficulties: {
+    difficulty: Difficulty;
+    completedCount: number;
+    successRate: number | null;
+    failureRate: number | null;
+  }[];
+};
+
 export type BoardCell = {
   matchQuizId: number;
   boardPosition: number;
@@ -156,6 +170,10 @@ export async function signUp(nickname: string, password: string): Promise<Player
 
 export function getCurrentPlayer(signal: AbortSignal): Promise<Player> {
   return get("/api/players/me", signal);
+}
+
+export function getPlayerStatistics(signal: AbortSignal): Promise<PlayerStatistics> {
+  return get("/api/players/me/statistics", signal);
 }
 
 export async function getMatches(filters: MatchFilters | null, signal: AbortSignal): Promise<MatchSummary[]> {

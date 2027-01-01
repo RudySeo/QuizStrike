@@ -1,10 +1,6 @@
 import type { CSSProperties } from "react";
-import type { BoardCell, Difficulty, MatchState, QuizResultType } from "../../../lib/quizStrikeApi";
+import { difficultyLabels, type BoardCell, type MatchState, type QuizResultType } from "../../../lib/quizStrikeApi";
 import styles from "./GamePlay.module.css";
-
-export const difficultyLabels: Record<Difficulty, string> = {
-  HARDEST: "최상", HARD: "상", MEDIUM: "중", EASY: "하",
-};
 
 const resultLabels: Record<QuizResultType, string> = {
   SOLVING: "풀이 중",

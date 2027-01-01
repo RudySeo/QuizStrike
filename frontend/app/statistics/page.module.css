@@ -1,0 +1,107 @@
+.main {
+  max-width: calc(780px + 2 * var(--page-gutter));
+  padding-block: clamp(18px, 4vw, 36px) 64px;
+}
+
+.heading {
+  margin-bottom: 16px;
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid #dde3ff;
+  border-radius: var(--radius);
+  background: linear-gradient(109deg, #f0f3ff 13%, #e2e8ff 100%);
+}
+
+.heading h1 {
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  line-height: 1.17;
+  letter-spacing: -0.055em;
+}
+
+.heading p {
+  margin-top: 6px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.summary > div,
+.panel,
+.message {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.summary > div,
+.panel {
+  padding: clamp(12px, 3vw, 22px);
+}
+
+.summary dt,
+.note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.summary dd {
+  margin-top: 3px;
+  color: var(--primary-hover);
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.summary dd span {
+  margin-inline-start: 3px;
+  font-size: 0.875rem;
+}
+
+.panel h2 {
+  margin-bottom: 10px;
+  font-size: 1.125rem;
+}
+
+.panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(0.75rem, 3vw, 0.875rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel th,
+.panel td {
+  padding: 10px clamp(3px, 1vw, 10px);
+  border-bottom: 1px solid var(--border);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.panel tr > :first-child {
+  text-align: start;
+}
+
+.panel thead {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.note {
+  margin-top: 11px;
+  word-break: keep-all;
+}
+
+.message {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px 16px;
+  color: var(--muted);
+  text-align: center;
+}

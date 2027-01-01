@@ -14,10 +14,10 @@ type WaitingRoomProps = {
 };
 
 function startNote(connected: boolean, vacantSeats: number, isHost: boolean) {
-  if (!connected) return "연결이 복구되면 시작 가능 여부를 다시 확인해요.";
-  if (vacantSeats > 0) return `참가자가 ${vacantSeats}명 더 필요해요.`;
-  if (!isHost) return "방장이 게임을 시작할 때까지 기다려 주세요.";
-  return "정원이 찼어요. 방장이 게임을 시작할 수 있어요.";
+  if (!connected) return "연결을 복구하는 중이에요.";
+  if (vacantSeats > 0) return `시작까지 ${vacantSeats}명 더 필요해요.`;
+  if (!isHost) return "방장이 시작하기를 기다리는 중이에요.";
+  return "모두 모였어요. 게임을 시작할 수 있어요.";
 }
 
 export function WaitingRoom({ match, playerId, connected, pending, onStart }: WaitingRoomProps) {
@@ -27,7 +27,7 @@ export function WaitingRoom({ match, playerId, connected, pending, onStart }: Wa
 
   return (
     <div className={styles.layout}>
-      <section className={styles.panel} aria-labelledby="participants-title">
+      <section className={`${styles.panel} ${styles.seating}`} aria-labelledby="participants-title">
         <div className={styles.panelHeading}>
           <h2 id="participants-title">참가자</h2>
           <span aria-live="polite">{match.participants.length} / {match.maxPlayers}명</span>
@@ -50,23 +50,25 @@ export function WaitingRoom({ match, playerId, connected, pending, onStart }: Wa
         </ul>
       </section>
 
-      <section className={styles.panel} aria-labelledby="match-details-title">
+      <section className={`${styles.panel} ${styles.settings}`} aria-labelledby="match-details-title">
         <h2 id="match-details-title">게임 설정</h2>
         <dl className={styles.details}>
           <div><dt>문제 수</dt><dd>{match.quizCount}문제</dd></div>
           <div><dt>게임 방식</dt><dd>개인전</dd></div>
           <div><dt>제한 시간</dt><dd>3분</dd></div>
         </dl>
-        <button
-          type="button"
-          className={`${button.button} ${button.primary} ${styles.start}`}
-          disabled={!canStart || pending !== null}
-          aria-describedby="start-note"
-          onClick={onStart}
-        >
-          {pending === "start" ? "게임 시작 중…" : "게임 시작"}
-        </button>
-        <p className={styles.note} id="start-note">{startNote(connected, vacantSeats, isHost)}</p>
+        <div className={styles.startArea}>
+          <p className={styles.note} id="start-note" role="status">{startNote(connected, vacantSeats, isHost)}</p>
+          <button
+            type="button"
+            className={`${button.button} ${button.primary}`}
+            disabled={!canStart || pending !== null}
+            aria-describedby="start-note"
+            onClick={onStart}
+          >
+            {pending === "start" ? "게임 시작 중…" : "게임 시작"}
+          </button>
+        </div>
       </section>
     </div>
   );

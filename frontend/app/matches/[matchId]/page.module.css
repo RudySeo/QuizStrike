@@ -40,9 +40,18 @@
 
 .layout {
   display: grid;
+  grid-template-areas: "seating settings";
   grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
   align-items: start;
   gap: 16px;
+}
+
+.seating {
+  grid-area: seating;
+}
+
+.settings {
+  grid-area: settings;
 }
 
 .panel {
@@ -143,8 +152,7 @@
   font-size: 0.875rem;
 }
 
-.details dt,
-.note {
+.details dt {
   color: var(--muted);
 }
 
@@ -167,13 +175,20 @@
   font-weight: 750;
 }
 
-.start {
-  width: 100%;
+.startArea {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #dde3ff;
+  border-radius: 11px;
+  background: var(--primary-soft);
 }
 
 .note {
-  margin-top: 7px;
-  font-size: 0.8125rem;
+  color: var(--primary-hover);
+  font-size: 0.875rem;
+  font-weight: 750;
+  word-break: keep-all;
 }
 
 @media (max-width: 680px) {
@@ -182,6 +197,7 @@
   }
 
   .layout {
+    grid-template-areas: "settings" "seating";
     grid-template-columns: minmax(0, 1fr);
   }
 }

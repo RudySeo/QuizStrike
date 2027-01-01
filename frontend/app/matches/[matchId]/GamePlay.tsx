@@ -17,7 +17,7 @@ type GamePlayProps = {
 const finishedQuizMessages: Record<Exclude<QuizResultType, "SOLVING" | "BEST" | "GOOD">, string> = {
   WRONG_LIMIT: "세 번 모두 오답이에요. 다른 문제를 선택해 주세요.",
   TIMEOUT: "풀이 시간이 끝났어요.",
-  GIVE_UP: "풀이를 포기했어요.",
+  GIVE_UP: "이번 문제를 포기했어요. 보드에서 다른 문제를 선택해 주세요.",
 };
 
 function displayedTime(seconds: number) {
@@ -102,7 +102,10 @@ export function GamePlay({ matchId, match, receivedAt, playerId, refresh, onAuth
     <>
       <div className={styles.gameHeading}>
         <p>{match.quizCount}문제 · 개인전</p>
-        <div className={styles.matchTime}><span>남은 게임 시간</span><strong role="timer" aria-label="남은 게임 시간">{displayedTime(secondsRemaining)}</strong></div>
+        <div className={styles.matchTime}>
+          <span>게임 남은 시간</span>
+          <strong role="timer" aria-label="게임 남은 시간">{displayedTime(secondsRemaining)}</strong>
+        </div>
       </div>
       {finishedWaiting ? (
         <p className={styles.notice} role="status">제출 시간이 끝났어요. 최종 점수를 집계하고 있어요.</p>

@@ -38,7 +38,10 @@ export function AppHeader() {
           <span>Quiz<span className={styles.accent}>Strike</span></span>
         </Link>
         <nav aria-label="주 메뉴" className={styles.navigation}>
-          <Link href="/">게임방</Link>
+          <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>게임방</Link>
+          {session.status === "authenticated" && !pathname.startsWith("/matches/") && (
+            <Link href="/statistics" aria-current={pathname === "/statistics" ? "page" : undefined}>내 전적</Link>
+          )}
           {session.status === "authenticated" ? (
             <div className={styles.account}>
               <span className={styles.nickname} title={session.player.nickname}>{session.player.nickname}</span>
