@@ -2,12 +2,23 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { apiErrorMessage, logIn, signUp } from "../lib/quizStrikeApi";
+import { apiErrorMessage, getMatchState, logIn, signUp } from "../lib/quizStrikeApi";
 import { usePlayerSession } from "./PlayerSession";
 import button from "./Button.module.css";
 import styles from "./AccountForm.module.css";
 
-export function AccountForm({ mode }: { mode: "login" | "signup" }) {
+async function destinationAfterLogin(matchId?: string) {
+  if (!matchId) return "/";
+  try {
+    await getMatchState(matchId, AbortSignal.timeout(3000));
+    return `/matches/${matchId}`;
+  } catch {
+    // 게임방이 닫혔거나 접근할 수 없는 경우에도 로그인은 완료한다.
+    return "/";
+  }
+}
+
+export function AccountForm({ mode, resumeMatchId }: { mode: "login" | "signup"; resumeMatchId?: string }) {
   const router = useRouter();
   const { setPlayer } = usePlayerSession();
   const [submitting, setSubmitting] = useState(false);
@@ -31,8 +42,9 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
     try {
       const authenticate = registering ? signUp : logIn;
       const player = await authenticate(nickname, String(form.get("password") ?? ""));
+      const destination = await destinationAfterLogin(resumeMatchId);
       setPlayer(player);
-      router.replace("/");
+      router.replace(destination);
       return;
     } catch (error) {
       const message = registering

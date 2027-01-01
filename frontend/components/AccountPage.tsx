@@ -19,14 +19,14 @@ const content = {
   },
 } as const;
 
-export function AccountPage({ mode }: { mode: keyof typeof content }) {
+export function AccountPage({ mode, resumeMatchId }: { mode: keyof typeof content; resumeMatchId?: string }) {
   const page = content[mode];
   return (
     <main className={`page ${styles.main}`}>
       <section className={styles.card} aria-labelledby="account-title">
         <h1 id="account-title">{page.title}</h1>
         <p className={styles.intro}>{page.intro}</p>
-        <AccountForm mode={mode} />
+        <AccountForm mode={mode} resumeMatchId={resumeMatchId} />
         <p className={styles.switchPage}>{page.prompt} <Link href={page.otherPage}>{page.otherLabel}</Link></p>
       </section>
     </main>

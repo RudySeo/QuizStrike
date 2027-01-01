@@ -53,6 +53,8 @@ class SecurityConfig {
             routes.matcher(HttpMethod.GET, "/api/csrf"),
             routes.matcher(HttpMethod.POST, "/api/players"),
             routes.matcher(HttpMethod.POST, "/api/players/login"),
+            // CSRF 검증을 통과한 로그아웃은 이미 만료된 인증 쿠키도 지울 수 있다.
+            routes.matcher(HttpMethod.POST, "/api/players/logout"),
         )
         val csrfCookies = CookieCsrfTokenRepository().apply {
             setCookieCustomizer { cookie -> cookie.path("/").secure(secureCookie).sameSite("Lax") }

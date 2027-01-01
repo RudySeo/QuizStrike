@@ -27,14 +27,19 @@ class PlayerTokenCookie(
             .expiresAt(issuedAt.plus(TOKEN_LIFETIME))
             .build()
         val jwt = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
-        return ResponseCookie.from(SecurityConfig.AUTH_COOKIE, jwt.tokenValue)
+        return accessCookie(jwt.tokenValue, TOKEN_LIFETIME)
+    }
+
+    fun expire(): ResponseCookie = accessCookie("", Duration.ZERO)
+
+    private fun accessCookie(value: String, lifetime: Duration): ResponseCookie =
+        ResponseCookie.from(SecurityConfig.AUTH_COOKIE, value)
             .httpOnly(true)
             .secure(secureCookie)
             .sameSite("Lax")
             .path("/")
-            .maxAge(TOKEN_LIFETIME)
+            .maxAge(lifetime)
             .build()
-    }
 
     companion object {
         private val TOKEN_LIFETIME = Duration.ofHours(24)

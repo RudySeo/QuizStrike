@@ -35,4 +35,9 @@ class PlayerController(private val players: PlayerService, private val tokenCook
 
     @GetMapping("/me")
     fun currentPlayer(@CurrentPlayerId playerId: Long): PlayerResponse = players.findCurrentPlayer(playerId)
+
+    @PostMapping("/logout")
+    fun logout(): ResponseEntity<Void> = ResponseEntity.noContent()
+        .header(HttpHeaders.SET_COOKIE, tokenCookie.expire().toString())
+        .build()
 }

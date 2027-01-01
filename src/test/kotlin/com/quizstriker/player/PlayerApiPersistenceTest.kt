@@ -88,6 +88,38 @@ class PlayerApiPersistenceTest @Autowired constructor(
     }
 
     @Test
+    fun `logout requires CSRF expires the access cookie and allows signing in again`() {
+        browser().use { browser ->
+            val nickname = prefix + "logout"
+            val registered = json(register(browser, nickname))
+            val logout = HttpRequest.newBuilder(uri("/api/players/logout"))
+                .timeout(Duration.ofSeconds(15))
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build()
+
+            assertEquals(403, browser.send(logout, HttpResponse.BodyHandlers.ofString()).statusCode())
+            assertEquals(200, current(browser).statusCode())
+
+            val response = browser.sendWithCsrf(logout)
+            assertEquals(204, response.statusCode())
+            val cookie = response.headers().allValues("Set-Cookie")
+                .single { it.startsWith("${SecurityConfig.AUTH_COOKIE}=") }
+                .lowercase()
+            assertTrue(cookie.startsWith("${SecurityConfig.AUTH_COOKIE.lowercase()}=;"))
+            assertTrue(cookie.contains("path=/"))
+            assertTrue(cookie.contains("max-age=0"))
+            assertTrue(cookie.contains("httponly"))
+            assertTrue(cookie.contains("samesite=lax"))
+            assertEquals(401, current(browser).statusCode())
+            assertEquals(204, browser.sendWithCsrf(logout).statusCode())
+
+            val signedIn = browser.sendWithCsrf(post("/api/players/login", credentials(nickname)))
+            assertEquals(200, signedIn.statusCode())
+            assertEquals(registered, json(current(browser)))
+        }
+    }
+
+    @Test
     fun `invalid or missing credentials cannot register a player`() {
         val browser = browser()
         val invalidBodies = listOf(

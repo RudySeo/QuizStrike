@@ -56,6 +56,7 @@ class OpenApiConfig {
             HttpMethod.GET to "/api/csrf",
             HttpMethod.POST to "/api/players",
             HttpMethod.POST to "/api/players/login",
+            HttpMethod.POST to "/api/players/logout",
         )
     }
 }

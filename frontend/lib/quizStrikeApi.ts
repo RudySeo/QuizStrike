@@ -146,6 +146,10 @@ export async function logIn(nickname: string, password: string): Promise<Player>
   return (await post("/api/players/login", { nickname, password })).json();
 }
 
+export async function logOut(): Promise<void> {
+  await post("/api/players/logout");
+}
+
 export async function signUp(nickname: string, password: string): Promise<Player> {
   return (await post("/api/players", { nickname, password })).json();
 }

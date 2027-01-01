@@ -39,6 +39,7 @@
 
 .navigation {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: clamp(12px, 3vw, 32px);
   color: var(--muted);
@@ -47,20 +48,62 @@
   white-space: nowrap;
 }
 
+.navigation > a {
+  flex-shrink: 0;
+}
+
 .navigation a:hover {
   color: var(--primary);
 }
 
-.signIn {
+.signIn,
+.signOut {
   padding: 8px 13px;
   border: 1px solid var(--border);
   border-radius: 9px;
+  background: var(--surface);
   color: var(--text);
 }
 
+.signOut {
+  flex-shrink: 0;
+}
+
+.signOut:not(:disabled):hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.account {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
 .nickname {
-  max-width: clamp(72px, 24vw, 200px);
+  min-width: 0;
+  max-width: 200px;
   overflow: hidden;
   color: var(--text);
   text-overflow: ellipsis;
+}
+
+.error {
+  padding-bottom: 9px;
+  text-align: right;
+}
+
+@media (max-width: 450px) {
+  .navigation {
+    gap: 8px;
+  }
+
+  .account {
+    gap: 5px;
+  }
+
+  .signOut {
+    padding-inline: 8px;
+  }
 }
