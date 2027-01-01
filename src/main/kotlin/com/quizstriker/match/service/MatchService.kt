@@ -5,6 +5,7 @@ import com.quizstriker.match.domain.MatchParticipant
 import com.quizstriker.match.domain.MatchStatus
 import com.quizstriker.match.domain.MaxPlayers
 import com.quizstriker.match.domain.QuizCount
+import com.quizstriker.match.dto.MatchListRow
 import com.quizstriker.match.dto.MatchResponse
 import com.quizstriker.match.exception.ActiveMatchParticipationException
 import com.quizstriker.match.exception.MatchFullException
@@ -30,16 +31,11 @@ class MatchService(
     @Transactional(readOnly = true)
     fun list(maxPlayers: MaxPlayers, quizCount: QuizCount): List<MatchResponse> =
         matches.findMatchList(maxPlayers, quizCount, MatchStatus.WAITING)
-            .map { match ->
-                MatchResponse(
-                    id = match.id,
-                    hostPlayerId = match.hostPlayerId,
-                    maxPlayers = match.maxPlayers,
-                    quizCount = match.quizCount,
-                    status = match.status,
-                    participantCount = Math.toIntExact(match.participantCount),
-                )
-            }
+            .map { it.toResponse() }
+
+    @Transactional(readOnly = true)
+    fun listAllWaiting(): List<MatchResponse> =
+        matches.findMatchListByStatus(MatchStatus.WAITING).map { it.toResponse() }
 
     /** 활성 게임방에 참가 중이지 않은 플레이어의 방을 만들고 방장 참가 기록을 함께 저장한다. */
     @Transactional
@@ -122,5 +118,15 @@ class MatchService(
             quizCount = quizCount,
             status = status,
             participantCount = participantCount,
+        )
+
+    private fun MatchListRow.toResponse(): MatchResponse =
+        MatchResponse(
+            id = id,
+            hostPlayerId = hostPlayerId,
+            maxPlayers = maxPlayers,
+            quizCount = quizCount,
+            status = status,
+            participantCount = Math.toIntExact(participantCount),
         )
 }

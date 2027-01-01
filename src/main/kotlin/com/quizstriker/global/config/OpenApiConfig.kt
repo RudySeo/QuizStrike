@@ -52,6 +52,7 @@ class OpenApiConfig {
         private val publicOperations = setOf(
             HttpMethod.GET to "/api/health",
             HttpMethod.GET to "/api/matches",
+            HttpMethod.GET to "/api/matches/waiting",
             HttpMethod.GET to "/api/csrf",
             HttpMethod.POST to "/api/players",
             HttpMethod.POST to "/api/players/login",

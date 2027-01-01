@@ -40,6 +40,9 @@ class MatchController(
         @RequestParam("quizCount") quizCount: QuizCount,
     ): List<MatchResponse> = matches.list(maxPlayers, quizCount)
 
+    @GetMapping("/waiting")
+    fun listAllWaiting(): List<MatchResponse> = matches.listAllWaiting()
+
     @PostMapping(consumes = [MediaType.APPLICATION_JSON_VALUE])
     @ResponseStatus(HttpStatus.CREATED)
     fun create(@RequestBody body: CreateMatchRequest, @CurrentPlayerId playerId: Long): MatchResponse =

@@ -10,6 +10,7 @@ type LobbySearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function LobbyPage({ searchParams }: { searchParams: LobbySearchParams }) {
   const query = await searchParams;
+  const showAll = query.view === "all";
   const maxPlayers = playerOptions.find((option) => String(option) === query.players) ?? defaultPlayers;
   const quizCount = quizOptions.find((option) => String(option) === query.quizzes) ?? defaultQuizzes;
 
@@ -37,7 +38,7 @@ export default async function LobbyPage({ searchParams }: { searchParams: LobbyS
                 <Link
                   key={option}
                   href={`/?players=${option}&quizzes=${quizCount}`}
-                  aria-current={option === maxPlayers ? "true" : undefined}
+                  aria-current={!showAll && option === maxPlayers ? "true" : undefined}
                 >
                   {option}인
                 </Link>
@@ -51,17 +52,23 @@ export default async function LobbyPage({ searchParams }: { searchParams: LobbyS
                 <Link
                   key={option}
                   href={`/?players=${maxPlayers}&quizzes=${option}`}
-                  aria-current={option === quizCount ? "true" : undefined}
+                  aria-current={!showAll && option === quizCount ? "true" : undefined}
                 >
                   {option}문제
                 </Link>
               ))}
+              <Link
+                href={`/?players=${maxPlayers}&quizzes=${quizCount}&view=all`}
+                aria-current={showAll ? "true" : undefined}
+              >
+                전체 대기방
+              </Link>
             </nav>
           </div>
         </div>
       </section>
 
-      <LobbyRooms maxPlayers={maxPlayers} quizCount={quizCount} />
+      <LobbyRooms maxPlayers={maxPlayers} quizCount={quizCount} showAll={showAll} />
     </main>
   );
 }

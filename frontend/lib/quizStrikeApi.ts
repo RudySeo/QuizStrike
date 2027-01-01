@@ -154,9 +154,9 @@ export function getCurrentPlayer(signal: AbortSignal): Promise<Player> {
   return get("/api/players/me", signal);
 }
 
-export async function getMatches(filters: MatchFilters, signal: AbortSignal): Promise<MatchSummary[]> {
-  const query = new URLSearchParams(encodeFilters(filters));
-  const matches = await get<MatchResponse<MatchSummary>[]>(`/api/matches?${query}`, signal);
+export async function getMatches(filters: MatchFilters | null, signal: AbortSignal): Promise<MatchSummary[]> {
+  const path = filters ? `/api/matches?${new URLSearchParams(encodeFilters(filters))}` : "/api/matches/waiting";
+  const matches = await get<MatchResponse<MatchSummary>[]>(path, signal);
   return matches.map((match) => decodeMatch<MatchSummary>(match));
 }
 

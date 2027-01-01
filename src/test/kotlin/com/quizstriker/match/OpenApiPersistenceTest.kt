@@ -26,6 +26,8 @@ class OpenApiPersistenceTest : GameplayApiTestSupport() {
         val login = paths.get("/api/players/login").get("post").get("security").get(0)
         assertTrue(login.has("csrfHeader"))
         assertFalse(login.has("cookieAuth"))
+        val waiting = paths.get("/api/matches/waiting").get("get")
+        assertFalse(waiting.has("security"))
         val create = paths.get("/api/matches").get("post").get("security").get(0)
         assertTrue(create.has("cookieAuth"))
         assertTrue(create.has("csrfHeader"))

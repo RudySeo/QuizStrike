@@ -127,6 +127,24 @@ class MatchListApiPersistenceTest @Autowired constructor(
         assertList(MaxPlayers.EIGHT_8, QuizCount.EIGHTY_ONE_81, emptyList())
     }
 
+    @Test
+    fun `the public waiting list includes all configurations with participant counts in creation order`() {
+        val latest = createMatch(MaxPlayers.EIGHT_8, QuizCount.EIGHTY_ONE_81, time = createdAt.plusMinutes(1))
+        val first = createMatch(MaxPlayers.TWO_2, QuizCount.NINE_9, participantCount = 2)
+        val second = createMatch(MaxPlayers.FOUR_4, QuizCount.TWENTY_FIVE_25)
+        createMatch(MaxPlayers.TWO_2, QuizCount.NINE_9, status = MatchStatus.RUNNING, participantCount = 2)
+        createMatch(MaxPlayers.EIGHT_8, QuizCount.EIGHTY_ONE_81, status = MatchStatus.FINISHED, participantCount = 8)
+
+        assertResponse(getPath("/api/matches/waiting"), listOf(first, second, latest))
+    }
+
+    @Test
+    fun `the public waiting list returns an empty array when no match is waiting`() {
+        createMatch(MaxPlayers.TWO_2, QuizCount.NINE_9, status = MatchStatus.RUNNING, participantCount = 2)
+
+        assertResponse(getPath("/api/matches/waiting"), emptyList())
+    }
+
     private fun createMatch(
         capacity: MaxPlayers,
         count: QuizCount,
@@ -155,14 +173,18 @@ class MatchListApiPersistenceTest @Autowired constructor(
 
     private fun createPlayer(): Player = players.save(testPlayer(prefix + playerSequence++))
 
-    private fun assertList(maxPlayers: MaxPlayers, quizCount: QuizCount, expected: List<MatchResponse>) {
-        val response = get("maxPlayers=$maxPlayers&quizCount=$quizCount")
+    private fun assertList(maxPlayers: MaxPlayers, quizCount: QuizCount, expected: List<MatchResponse>) =
+        assertResponse(get("maxPlayers=$maxPlayers&quizCount=$quizCount"), expected)
+
+    private fun assertResponse(response: HttpResponse<String>, expected: List<MatchResponse>) {
         assertEquals(200, response.statusCode())
         assertEquals(mapper.readTree(mapper.writeValueAsString(expected)), mapper.readTree(response.body()))
     }
 
-    private fun get(query: String): HttpResponse<String> {
-        val request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port/api/matches?$query"))
+    private fun get(query: String): HttpResponse<String> = getPath("/api/matches?$query")
+
+    private fun getPath(path: String): HttpResponse<String> {
+        val request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:$port$path"))
             .timeout(Duration.ofSeconds(15))
             .GET()
             .build()

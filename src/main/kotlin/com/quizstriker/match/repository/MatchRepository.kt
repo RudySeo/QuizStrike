@@ -11,6 +11,19 @@ import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 
+private const val SELECT_MATCH_LIST = """
+    select new com.quizstriker.match.dto.MatchListRow(
+        m.id, m.hostPlayer.id, m.maxPlayers, m.quizCount, m.status, count(p.id)
+    )
+    from Match m
+    left join MatchParticipant p on p.match = m
+"""
+
+private const val GROUP_AND_ORDER_MATCH_LIST = """
+    group by m.id, m.hostPlayer.id, m.maxPlayers, m.quizCount, m.status, m.createdAt
+    order by m.createdAt asc, m.id asc
+"""
+
 interface MatchRepository : JpaRepository<Match, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select m from Match m where m.id = :id")
@@ -22,20 +35,16 @@ interface MatchRepository : JpaRepository<Match, Long> {
     fun findByIdForShare(@Param("id") id: Long): Match?
 
     @Query(
-        """
-        select new com.quizstriker.match.dto.MatchListRow(
-            m.id, m.hostPlayer.id, m.maxPlayers, m.quizCount, m.status, count(p.id)
-        )
-        from Match m
-        left join MatchParticipant p on p.match = m
-        where m.maxPlayers = :maxPlayers and m.quizCount = :quizCount and m.status = :status
-        group by m.id, m.hostPlayer.id, m.maxPlayers, m.quizCount, m.status, m.createdAt
-        order by m.createdAt asc, m.id asc
-        """,
+        SELECT_MATCH_LIST +
+            "where m.maxPlayers = :maxPlayers and m.quizCount = :quizCount and m.status = :status" +
+            GROUP_AND_ORDER_MATCH_LIST,
     )
     fun findMatchList(
         @Param("maxPlayers") maxPlayers: MaxPlayers,
         @Param("quizCount") quizCount: QuizCount,
         @Param("status") status: MatchStatus,
     ): List<MatchListRow>
+
+    @Query(SELECT_MATCH_LIST + "where m.status = :status" + GROUP_AND_ORDER_MATCH_LIST)
+    fun findMatchListByStatus(@Param("status") status: MatchStatus): List<MatchListRow>
 }

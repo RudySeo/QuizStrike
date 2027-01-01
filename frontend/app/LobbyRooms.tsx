@@ -13,7 +13,7 @@ type RoomsResult =
   | { key: string; matches: MatchSummary[] }
   | { key: string; error: string };
 
-export function LobbyRooms({ maxPlayers, quizCount }: MatchFilters) {
+export function LobbyRooms({ maxPlayers, quizCount, showAll }: MatchFilters & { showAll: boolean }) {
   const router = useRouter();
   const { session, setPlayer } = usePlayerSession();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -22,12 +22,12 @@ export function LobbyRooms({ maxPlayers, quizCount }: MatchFilters) {
   const [pending, setPending] = useState<number | "create" | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
-  const filterKey = `${maxPlayers}/${quizCount}`;
+  const filterKey = showAll ? "all" : `${maxPlayers}/${quizCount}`;
   const current = result?.key === filterKey ? result : null;
 
   useEffect(() => {
     const controller = new AbortController();
-    getMatches({ maxPlayers, quizCount }, controller.signal).then(
+    getMatches(showAll ? null : { maxPlayers, quizCount }, controller.signal).then(
       (matches) => {
         if (!controller.signal.aborted) setResult({ key: filterKey, matches });
       },
@@ -38,7 +38,7 @@ export function LobbyRooms({ maxPlayers, quizCount }: MatchFilters) {
       },
     );
     return () => controller.abort();
-  }, [maxPlayers, quizCount, filterKey, attempt]);
+  }, [maxPlayers, quizCount, showAll, filterKey, attempt]);
 
   function reload() {
     setResult(null);
@@ -134,7 +134,7 @@ export function LobbyRooms({ maxPlayers, quizCount }: MatchFilters) {
           ))}
         </div>
       ) : (
-        <p className={styles.empty}>선택한 조건에 맞는 게임방이 없어요.</p>
+        <p className={styles.empty}>{showAll ? "대기 중인 게임방이 없어요." : "선택한 조건에 맞는 게임방이 없어요."}</p>
       )}
       <CreateMatchDialog
         key={filterKey}

@@ -49,6 +49,7 @@ class SecurityConfig {
         val publicRoutes = OrRequestMatcher(
             routes.matcher(HttpMethod.GET, "/api/health"),
             routes.matcher(HttpMethod.GET, "/api/matches"),
+            routes.matcher(HttpMethod.GET, "/api/matches/waiting"),
             routes.matcher(HttpMethod.GET, "/api/csrf"),
             routes.matcher(HttpMethod.POST, "/api/players"),
             routes.matcher(HttpMethod.POST, "/api/players/login"),
