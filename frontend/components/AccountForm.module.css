@@ -27,6 +27,12 @@
   color: #617089;
 }
 
+.hint {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
 .form button {
   min-height: 46px;
   margin-top: 4px;

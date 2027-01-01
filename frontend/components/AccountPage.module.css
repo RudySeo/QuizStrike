@@ -27,3 +27,17 @@
   font-size: 0.9rem;
   word-break: keep-all;
 }
+
+.switchPage {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.switchPage a {
+  color: var(--primary-hover);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

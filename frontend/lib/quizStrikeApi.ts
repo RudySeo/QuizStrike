@@ -73,6 +73,8 @@ export class ApiError extends Error {
 
 const messages = new Map([
   ["Invalid nickname or password.", "닉네임 또는 비밀번호가 맞지 않아요."],
+  ["Nickname must contain between 1 and 50 characters.", "닉네임은 1~50자로 입력해 주세요."],
+  ["Nickname is already registered.", "이미 사용 중인 닉네임이에요."],
   ["Player already participates in a waiting or running match.", "이미 다른 게임방에 참여 중이에요."],
   ["Match is full.", "게임방 정원이 찼어요."],
   ["Only a waiting match can be joined.", "대기 중인 게임방에만 입장할 수 있어요."],
@@ -142,6 +144,10 @@ function decodeMatch<T extends MatchFilters>(match: MatchResponse<T>) {
 
 export async function logIn(nickname: string, password: string): Promise<Player> {
   return (await post("/api/players/login", { nickname, password })).json();
+}
+
+export async function signUp(nickname: string, password: string): Promise<Player> {
+  return (await post("/api/players", { nickname, password })).json();
 }
 
 export function getCurrentPlayer(signal: AbortSignal): Promise<Player> {
